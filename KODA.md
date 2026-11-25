@@ -65,7 +65,8 @@ src/
 e2e/
 └── vue.spec.ts           # Сквозной (end-to-end) тест на Playwright
 public/
-└── favicon.ico           # Статические ассеты, отдаются как есть
+├── favicon.ico           # Статические ассеты, отдаются как есть
+└── backgrounds/          # Фоны загадок: re1.jpg … re10.jpg
 ```
 
 Ключевые файлы конфигурации в корне: `vite.config.ts`, `vitest.config.ts`,
