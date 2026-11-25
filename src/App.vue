@@ -17,4 +17,4 @@ const themeConfig = {
   </a-config-provider>
 </template>
 
-<style scoped></style>
+<style scoped lang="sass"></style>
