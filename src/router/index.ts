@@ -2,7 +2,20 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  routes: [],
+  routes: [
+    {
+      path: '/',
+      name: 'home',
+      component: () => import('@/views/HomePage.vue'),
+    },
+    {
+      path: '/puzzle/:id',
+      name: 'puzzle',
+      // `props: true` передаёт параметр адреса как prop — страница не зависит от $route
+      props: true,
+      component: () => import('@/views/PuzzlePage.vue'),
+    },
+  ],
 })
 
 export default router

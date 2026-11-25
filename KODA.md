@@ -39,6 +39,10 @@ Pinia, Vue Router, Ant Design Vue с тёмной темой, Sass), но игр
 - **UI-библиотека:** Ant Design Vue (`^4.2.6`), тёмная тема форсированно включена через
   `ConfigProvider` с `theme.darkAlgorithm` (в `src/App.vue`).
 - **Стили:** Sass в indented-синтаксисе (без фигурных скобок и точек с запятой) через пакет `sass` (`^1.108.2`), глобальные стили — `src/assets/main.sass`.
+- **Анимации:** `animate.css` (`^4.1.1`), подключается точечно в `src/main.ts` — только
+  базовые файлы (`source/_vars.css`, `source/_base.css`) и нужная анимация
+  (например, `source/attention_seekers/pulse.css`), а не весь `animate.css`.
+- **Иконки:** `@ant-design/icons-vue` (`^7.0.1`), например `LockOutlined`.
 - **Модульность:** проект собран как ES-модули (`"type": "module"` в `package.json`).
 - **Требование к среде:** Node.js `^22.18.0` или `>=24.12.0` (см. поле `engines`).
 
@@ -54,14 +58,17 @@ src/
 ├── assets/
 │   └── main.sass         # Глобальные стили (тёмный фон, базовые правила)
 ├── router/
-│   └── index.ts          # Маршруты: по одному на каждую загадку
+│   └── index.ts          # Маршруты: '/' — главная, '/puzzle/:id' — загадка
 ├── stores/
 │   └── counter.ts        # Демонстрационное хранилище (заменится хранилищем прогресса)
-├── views/                # (планируется) страницы-загадки
+├── views/
+│   ├── HomePage.vue      # Главная: замок, по клику открывает первую загадку
+│   └── PuzzlePage.vue    # Универсальная страница загадки (текст, ввод, проверка)
+├── data/
+│   └── puzzles.ts        # Список загадок: id, текст, ответ, фон
 ├── components/           # (планируется) переиспользуемые компоненты игры
-├── data/                 # (планируется) список загадок с ответами
 └── __tests__/
-    └── App.spec.ts       # Юнит-тест корневого компонента (Vitest)
+    └── App.spec.ts       # Юнит-тесты: главная, переход, проверка ответа
 e2e/
 └── vue.spec.ts           # Сквозной (end-to-end) тест на Playwright
 public/
@@ -128,6 +135,13 @@ npm run test:e2e -- --debug              # режим отладки
   `src/main.ts` (`app.use(Antd)`), поэтому регистрировать компоненты вручную не нужно.
   Тёмная тема задаётся один раз в `src/App.vue` через `<a-config-provider :theme>` —
   не переопределять цвета компонентов вручную, а использовать токены темы.
+- **Иконки** — из `@ant-design/icons-vue` (`import { LockOutlined } from '@ant-design/icons-vue'`).
+  Пакет зафиксирован в `dependencies` явно, хотя приходит и транзитивно с Ant Design.
+- **Анимации** — через классы `animate.css`: `class="... animated pulse infinite"`.
+  Новую анимацию добавлять точечным импортом её файла из `animate.css/source/...`
+  в `src/main.ts`; импортировать `animate.css` целиком нельзя (≈80 КБ ради одной
+  анимации). Длительность цикла задаётся переменной `--animate-duration` на элементе.
+  Библиотека сама отключает анимации при `prefers-reduced-motion: reduce`.
 - **Типы окружения Vite** (`import.meta.env` и др.) подключены через `env.d.ts`
   (`/// <reference types="vite/client" />`).
 

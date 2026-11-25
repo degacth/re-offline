@@ -17,4 +17,13 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  css: {
+    preprocessorOptions: {
+      sass: {
+        // Переменные из _variables.sass доступны в каждом .sass и <style lang="sass">
+        // без явного @use. Синтаксис indented — без точки с запятой.
+        additionalData: '@use "@/assets/variables" as *\n',
+      },
+    },
+  },
 })
