@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { LockOutlined } from '@ant-design/icons-vue'
 import { puzzles } from '@/data/puzzles'
+import LockButton from '@/components/LockButton.vue'
 
 const router = useRouter()
-
-// Первая загадка — точка входа в игру
 const firstPuzzle = puzzles[0]
 
 function startGame() {
@@ -16,14 +14,7 @@ function startGame() {
 
 <template>
   <div class="home">
-    <button
-      class="home__castle"
-      type="button"
-      aria-label="Начать игру — открыть первую загадку"
-      @click="startGame"
-    >
-      <LockOutlined class="home__lock animated pulse infinite" aria-hidden="true" />
-    </button>
+    <LockButton label="Начать игру — открыть первую загадку" @press="startGame" />
   </div>
 </template>
 
@@ -39,33 +30,4 @@ function startGame() {
   background-position: center
   background-size: cover
   background-repeat: no-repeat
-
-  &__castle
-    display: flex
-    align-items: center
-    justify-content: center
-    margin: 0
-    padding: 24px 40px
-    border: 0
-    border-radius: 24px
-    background: transparent
-    color: #ffffff
-    cursor: pointer
-    transition: transform 0.2s ease
-
-    &:hover
-      transform: scale(1.06)
-
-    &:focus-visible
-      outline: 2px solid $purple-500
-      outline-offset: 8px
-
-  &__lock
-    // Один цикл пульсации — 2 секунды (переменная из animate.css)
-    --animate-duration: 2s
-    // Размер иконки Ant Design задаётся через font-size
-    font-size: clamp(96px, 22vw, 200px)
-    color: $red-500
-    // Свечение в тон замка, чтобы он не терялся на тёмном фоне
-    filter: drop-shadow(0 0 32px rgba(211, 0, 0, 0.55))
 </style>

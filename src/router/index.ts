@@ -15,6 +15,12 @@ const router = createRouter({
       props: true,
       component: () => import('@/views/PuzzlePage.vue'),
     },
+    {
+      path: '/select/:id',
+      name: 'select',
+      props: true,
+      component: () => import('@/views/SelectPage.vue'),
+    },
   ],
 })
 
