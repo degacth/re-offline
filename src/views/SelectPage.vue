@@ -18,6 +18,9 @@ const nextPuzzles = computed(() => {
     .filter((item) => item !== undefined)
 })
 
+// Пустой список означает, что это была последняя загадка
+const isFinal = computed(() => solvedPuzzle.value !== undefined && nextPuzzles.value.length === 0)
+
 const backgroundStyle = computed(() => {
   const current = solvedPuzzle.value
   if (!current) return undefined
@@ -33,6 +36,20 @@ function openPuzzle(puzzleId: string) {
 
 <template>
   <div class="select" :style="backgroundStyle">
+    <a-result
+      v-if="isFinal"
+      class="select__final"
+      status="success"
+      title="Все загадки разгаданы!"
+      sub-title="Вы прошли игру."
+    >
+      <template #extra>
+        <router-link to="/">
+          <a-button type="primary">Вернуться к замку</a-button>
+        </router-link>
+      </template>
+    </a-result>
+
     <LockButton
       v-for="item in nextPuzzles"
       :key="item.id"
@@ -54,4 +71,7 @@ function openPuzzle(puzzleId: string) {
   background-position: center
   background-size: cover
   background-repeat: no-repeat
+
+  &__final
+    max-width: 480px
 </style>

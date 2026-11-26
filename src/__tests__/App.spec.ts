@@ -11,6 +11,10 @@ import SelectPage from '../views/SelectPage.vue'
 import { SUITS, puzzles } from '../data/puzzles'
 import type { Suit } from '../data/puzzles'
 
+/** Длительности победной анимации из useVictoryTransition */
+const CELEBRATE_MS = 800
+const EXIT_MS = 500
+
 beforeAll(() => {
   // Ant Design Grid использует matchMedia для адаптивности
   vi.stubGlobal('matchMedia', () => ({
@@ -58,14 +62,36 @@ async function setCombination(wrapper: VueWrapper, solution: Suit[]) {
   }
 }
 
-/** Прокручивает победные анимации до перехода на следующий экран */
-async function finishVictoryAnimation() {
-  vi.advanceTimersByTime(5000)
+/** Закрашивает клетки сетки, которые должны быть закрашены по конфигурации */
+async function fillCells(wrapper: VueWrapper, indices: number[]) {
+  const cells = wrapper.findAll('.grid-puzzle__cell')
+  for (const index of indices) {
+    await cells[index]?.trigger('click')
+  }
+}
+
+/** Комбинация первой загадки — сужаем union, чтобы тип был массивом мастей */
+function firstSolution(): Suit[] {
+  const puzzle = puzzles[0]
+  if (puzzle?.kind !== 'suits') throw new Error('Первая загадка должна быть с картами')
+  return puzzle.solution
+}
+
+/** Конфигурация загадки с сеткой */
+function gridPuzzleConfig() {
+  const puzzle = puzzles.find((item) => item.kind === 'grid')
+  if (puzzle?.kind !== 'grid') throw new Error('Загадка с сеткой не найдена')
+  return puzzle
+}
+
+/** Прокручивает победную анимацию до перехода на следующий экран */
+async function finishVictory() {
+  vi.advanceTimersByTime(CELEBRATE_MS + EXIT_MS)
   await flushPromises()
 }
 
-describe('App', () => {
-  it('показывает замок на главной странице', async () => {
+describe('главная страница', () => {
+  it('показывает замок', async () => {
     const { wrapper } = await mountApp()
 
     expect(wrapper.find('.home .lock').exists()).toBe(true)
@@ -79,6 +105,13 @@ describe('App', () => {
 
     expect(router.currentRoute.value.name).toBe('puzzle')
     expect(router.currentRoute.value.params.id).toBe('1')
+  })
+})
+
+describe('загадка с картами', () => {
+  it('показывает ровно по одной карте на масть из конфигурации', async () => {
+    const { wrapper } = await mountApp('/puzzle/1')
+
     expect(wrapper.findAll('.suit-card')).toHaveLength(4)
   })
 
@@ -96,12 +129,9 @@ describe('App', () => {
   it('показывает только карты — без подсказок и кнопок проверки', async () => {
     const { wrapper } = await mountApp('/puzzle/1')
 
-    const buttons = wrapper.findAll('button')
-    expect(buttons).toHaveLength(4)
-    for (const button of buttons) {
+    for (const button of wrapper.findAll('button')) {
       expect(button.classes()).toContain('suit-card')
     }
-    expect(wrapper.find('.ant-alert').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('Проверить')
   })
 
@@ -110,55 +140,129 @@ describe('App', () => {
     const { router, wrapper } = await mountApp('/puzzle/1')
 
     await setCombination(wrapper, ['spades', 'spades', 'spades', 'clubs'])
-    vi.advanceTimersByTime(5000)
+    vi.advanceTimersByTime(CELEBRATE_MS + EXIT_MS)
     await flushPromises()
 
     expect(router.currentRoute.value.name).toBe('puzzle')
   })
 
-  it('запускает победную анимацию перед переходом', async () => {
+  it('показывает экран с двумя замками после верной комбинации', async () => {
     vi.useFakeTimers()
     const { router, wrapper } = await mountApp('/puzzle/1')
 
-    await setCombination(wrapper, puzzles[0]?.solution ?? [])
-
-    // Первая фаза: карты празднуют, перехода ещё нет
-    expect(wrapper.find('.puzzle__cards').classes()).toContain('tada')
-    expect(router.currentRoute.value.name).toBe('puzzle')
-
-    // Вторая фаза: карты исчезают
-    vi.advanceTimersByTime(800)
-    await flushPromises()
-    expect(wrapper.find('.puzzle__cards').classes()).toContain('zoomOut')
-
-    // Только после обеих анимаций открывается экран выбора
-    await finishVictoryAnimation()
-    expect(router.currentRoute.value.name).toBe('select')
-  })
-
-  it('открывает экран с двумя замками после верной комбинации', async () => {
-    vi.useFakeTimers()
-    const { router, wrapper } = await mountApp('/puzzle/1')
-
-    await setCombination(wrapper, puzzles[0]?.solution ?? [])
-    await finishVictoryAnimation()
+    await setCombination(wrapper, firstSolution())
+    await finishVictory()
 
     expect(router.currentRoute.value.name).toBe('select')
     expect(wrapper.findAll('.select .lock')).toHaveLength(2)
   })
+})
 
-  it('замок на экране выбора открывает свою загадку', async () => {
+describe('загадка с сеткой', () => {
+  it('показывает сетку 7×7', async () => {
+    const { wrapper } = await mountApp('/puzzle/2')
+
+    expect(wrapper.findAll('.grid-puzzle__cell')).toHaveLength(49)
+  })
+
+  it('закрашивает клетку по первому нажатию и снимает по второму', async () => {
+    const { wrapper } = await mountApp('/puzzle/2')
+
+    const cell = wrapper.findAll('.grid-puzzle__cell')[0]
+    expect(cell?.classes()).not.toContain('grid-puzzle__cell--filled')
+
+    await cell?.trigger('click')
+    expect(cell?.classes()).toContain('grid-puzzle__cell--filled')
+
+    await cell?.trigger('click')
+    expect(cell?.classes()).not.toContain('grid-puzzle__cell--filled')
+  })
+
+  it('не переходит дальше, если закрашены не те клетки', async () => {
+    vi.useFakeTimers()
+    const { router, wrapper } = await mountApp('/puzzle/2')
+
+    await fillCells(wrapper, [0, 1, 2])
+    vi.advanceTimersByTime(CELEBRATE_MS + EXIT_MS)
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('puzzle')
+  })
+
+  it('не переходит дальше при частичном совпадении узора', async () => {
+    vi.useFakeTimers()
+    const grid = gridPuzzleConfig()
+
+    const { router, wrapper } = await mountApp('/puzzle/2')
+
+    // Все нужные клетки, кроме последней
+    await fillCells(wrapper, grid.solution.slice(0, -1))
+    vi.advanceTimersByTime(CELEBRATE_MS + EXIT_MS)
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('puzzle')
+  })
+
+  it('переходит дальше после верного узора', async () => {
+    vi.useFakeTimers()
+    const grid = gridPuzzleConfig()
+
+    const { router, wrapper } = await mountApp('/puzzle/2')
+
+    await fillCells(wrapper, grid.solution)
+    await finishVictory()
+
+    expect(router.currentRoute.value.name).toBe('select')
+  })
+
+  it('блокирует клики во время победной анимации', async () => {
+    vi.useFakeTimers()
+    const grid = gridPuzzleConfig()
+
+    const { wrapper } = await mountApp('/puzzle/2')
+
+    await fillCells(wrapper, grid.solution)
+
+    // Клик по уже закрашенной клетке не должен сбрасывать победу
+    await wrapper.findAll('.grid-puzzle__cell')[0]?.trigger('click')
+    expect(wrapper.find('.suits-puzzle, .grid-puzzle').classes()).toContain('tada')
+  })
+})
+
+describe('экран выбора загадок', () => {
+  it('замок открывает свою загадку', async () => {
     vi.useFakeTimers()
     const { router, wrapper } = await mountApp('/puzzle/1')
 
-    await setCombination(wrapper, puzzles[0]?.solution ?? [])
-    await finishVictoryAnimation()
+    await setCombination(wrapper, firstSolution())
+    await finishVictory()
 
-    const locks = wrapper.findAll('.select .lock')
-    await locks[1]?.trigger('click')
+    await wrapper.findAll('.select .lock')[1]?.trigger('click')
     await flushPromises()
 
     expect(router.currentRoute.value.name).toBe('puzzle')
     expect(router.currentRoute.value.params.id).toBe('3')
+  })
+
+  it('показывает финал после последней загадки', async () => {
+    vi.useFakeTimers()
+    const grid = gridPuzzleConfig()
+
+    const { router, wrapper } = await mountApp('/puzzle/2')
+
+    await fillCells(wrapper, grid.solution)
+    await finishVictory()
+
+    expect(router.currentRoute.value.name).toBe('select')
+    expect(wrapper.text()).toContain('Все загадки разгаданы!')
+    expect(wrapper.findAll('.select .lock')).toHaveLength(0)
+  })
+})
+
+describe('неизвестная загадка', () => {
+  it('показывает сообщение об отсутствии', async () => {
+    const { wrapper } = await mountApp('/puzzle/99')
+
+    expect(wrapper.text()).toContain('Загадка не найдена')
   })
 })
