@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { createPinia } from 'pinia'
 import Antd from 'ant-design-vue'
 
 import App from '../App.vue'
@@ -44,8 +45,9 @@ async function mountApp(path = '/') {
   await router.push(path)
   await router.isReady()
 
+  // Новый Pinia на каждый тест: прогресс одной загадки не «течёт» в другой тест
   const wrapper = mount(App, {
-    global: { plugins: [Antd, router] },
+    global: { plugins: [Antd, createPinia(), router] },
   })
 
   return { router, wrapper }
@@ -82,6 +84,23 @@ function gridPuzzleConfig() {
   const puzzle = puzzles.find((item) => item.kind === 'grid')
   if (puzzle?.kind !== 'grid') throw new Error('Загадка с сеткой не найдена')
   return puzzle
+}
+
+/** Конфигурация загадки с цветными квадратами */
+function colorsPuzzleConfig() {
+  const puzzle = puzzles.find((item) => item.kind === 'colors')
+  if (puzzle?.kind !== 'colors') throw new Error('Загадка с цветными квадратами не найдена')
+  return puzzle
+}
+
+/** Выставляет цифры на квадратах: каждый квадрат стартует с I */
+async function setDigits(wrapper: VueWrapper, solution: number[]) {
+  const squares = wrapper.findAll('.colors-puzzle__square')
+  for (const [index, value] of solution.entries()) {
+    for (let step = 0; step < value; step += 1) {
+      await squares[index]?.trigger('click')
+    }
+  }
 }
 
 /** Прокручивает победную анимацию до перехода на следующий экран */
@@ -178,11 +197,19 @@ describe('загадка с сеткой', () => {
     expect(cell?.classes()).not.toContain('grid-puzzle__cell--filled')
   })
 
-  it('не переходит дальше, если закрашены не те клетки', async () => {
+  it('не переходит дальше, если закрашены лишние клетки', async () => {
     vi.useFakeTimers()
+    const grid = gridPuzzleConfig()
+
+    // Берём клетки вне решения: узор из них заведомо неверный при любой конфигурации
+    const target = new Set(grid.solution)
+    const extraCells = Array.from({ length: grid.size * grid.size }, (_, index) => index)
+      .filter((index) => !target.has(index))
+      .slice(0, 2)
+
     const { router, wrapper } = await mountApp('/puzzle/2')
 
-    await fillCells(wrapper, [0, 1, 2])
+    await fillCells(wrapper, extraCells)
     vi.advanceTimersByTime(CELEBRATE_MS + EXIT_MS)
     await flushPromises()
 
@@ -229,6 +256,56 @@ describe('загадка с сеткой', () => {
   })
 })
 
+describe('загадка с цветными квадратами', () => {
+  it('показывает четыре квадрата разных цветов', async () => {
+    const { wrapper } = await mountApp('/puzzle/3')
+
+    const squares = wrapper.findAll('.colors-puzzle__square')
+    expect(squares).toHaveLength(4)
+    expect(squares[0]?.classes()).toContain('colors-puzzle__square--red')
+    expect(squares[1]?.classes()).toContain('colors-puzzle__square--green')
+    expect(squares[2]?.classes()).toContain('colors-puzzle__square--blue')
+    expect(squares[3]?.classes()).toContain('colors-puzzle__square--yellow')
+  })
+
+  it('циклически меняет цифру от I до V и обратно к I', async () => {
+    const { wrapper } = await mountApp('/puzzle/3')
+
+    const square = wrapper.findAll('.colors-puzzle__square')[0]
+    expect(square?.text()).toBe('I')
+
+    for (const expected of ['II', 'III', 'IV', 'V', 'I']) {
+      await square?.trigger('click')
+      expect(square?.text()).toBe(expected)
+    }
+  })
+
+  it('не переходит дальше при неверных цифрах', async () => {
+    vi.useFakeTimers()
+    const { router, wrapper } = await mountApp('/puzzle/3')
+
+    await wrapper.findAll('.colors-puzzle__square')[0]?.trigger('click')
+    vi.advanceTimersByTime(CELEBRATE_MS + EXIT_MS)
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('puzzle')
+  })
+
+  it('переходит на экран выбора после верных цифр', async () => {
+    vi.useFakeTimers()
+    const colors = colorsPuzzleConfig()
+
+    const { router, wrapper } = await mountApp('/puzzle/3')
+
+    await setDigits(wrapper, colors.solution)
+    await finishVictory()
+
+    expect(router.currentRoute.value.name).toBe('select')
+    // Одна загадка из трёх — финала быть не должно
+    expect(wrapper.text()).not.toContain('Все загадки разгаданы!')
+  })
+})
+
 describe('экран выбора загадок', () => {
   it('замок открывает свою загадку', async () => {
     vi.useFakeTimers()
@@ -244,13 +321,45 @@ describe('экран выбора загадок', () => {
     expect(router.currentRoute.value.params.id).toBe('3')
   })
 
-  it('показывает финал после последней загадки', async () => {
+  it('не показывает финал, пока решены не все загадки', async () => {
     vi.useFakeTimers()
-    const grid = gridPuzzleConfig()
+    const { router, wrapper } = await mountApp('/puzzle/1')
 
-    const { router, wrapper } = await mountApp('/puzzle/2')
+    // Решаем первую загадку
+    await setCombination(wrapper, firstSolution())
+    await finishVictory()
 
-    await fillCells(wrapper, grid.solution)
+    // Решаем вторую из двух открывшихся
+    await router.push('/puzzle/2')
+    await flushPromises()
+    await fillCells(wrapper, gridPuzzleConfig().solution)
+    await finishVictory()
+
+    expect(router.currentRoute.value.name).toBe('select')
+    expect(wrapper.text()).not.toContain('Все загадки разгаданы!')
+    // Остаётся незакрытая загадка 3
+    expect(wrapper.findAll('.select .lock')).toHaveLength(1)
+  })
+
+  it('показывает финал, когда решены все загадки', async () => {
+    vi.useFakeTimers()
+    const { router, wrapper } = await mountApp('/puzzle/1')
+
+    // Загадка 1 — карты
+    await setCombination(wrapper, firstSolution())
+    await finishVictory()
+
+    // Загадка 2 — сетка
+    await router.push('/puzzle/2')
+    await flushPromises()
+    await fillCells(wrapper, gridPuzzleConfig().solution)
+    await finishVictory()
+    expect(wrapper.text()).not.toContain('Все загадки разгаданы!')
+
+    // Загадка 3 — цветные квадраты
+    await router.push('/puzzle/3')
+    await flushPromises()
+    await setDigits(wrapper, colorsPuzzleConfig().solution)
     await finishVictory()
 
     expect(router.currentRoute.value.name).toBe('select')

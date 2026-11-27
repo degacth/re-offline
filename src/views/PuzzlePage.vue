@@ -2,18 +2,22 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { puzzles } from '@/data/puzzles'
+import { useProgressStore } from '@/stores/progress'
 import SuitsPuzzle from '@/components/puzzles/SuitsPuzzle.vue'
 import GridPuzzle from '@/components/puzzles/GridPuzzle.vue'
+import ColorsPuzzle from '@/components/puzzles/ColorsPuzzle.vue'
 
 const { id } = defineProps<{ id: string }>()
 
 const router = useRouter()
+const progress = useProgressStore()
 
 const puzzle = computed(() => puzzles.find((item) => item.id === id))
 
 // Тип сужается заранее: в шаблоне TS-narrowing по union ненадёжен
 const suitsPuzzle = computed(() => (puzzle.value?.kind === 'suits' ? puzzle.value : null))
 const gridPuzzle = computed(() => (puzzle.value?.kind === 'grid' ? puzzle.value : null))
+const colorsPuzzle = computed(() => (puzzle.value?.kind === 'colors' ? puzzle.value : null))
 
 // Фон подставляется из данных загадки, а не из стилей компонента
 const backgroundStyle = computed(() => {
@@ -25,10 +29,11 @@ const backgroundStyle = computed(() => {
   }
 })
 
-/** Победа: показываем экран с загадками, которые открылись */
+/** Победа: помечаем загадку решённой и переходим на экран выбора */
 function goToSelect() {
   const current = puzzle.value
   if (!current) return
+  progress.markSolved(current.id)
   router.push({ name: 'select', params: { id: current.id } })
 }
 </script>
@@ -37,6 +42,7 @@ function goToSelect() {
   <div class="puzzle" :style="backgroundStyle">
     <SuitsPuzzle v-if="suitsPuzzle" :puzzle="suitsPuzzle" @solved="goToSelect" />
     <GridPuzzle v-else-if="gridPuzzle" :puzzle="gridPuzzle" @solved="goToSelect" />
+    <ColorsPuzzle v-else-if="colorsPuzzle" :puzzle="colorsPuzzle" @solved="goToSelect" />
 
     <a-result
       v-else

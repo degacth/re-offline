@@ -14,7 +14,8 @@ interface PuzzleBase {
   background: string
   /**
    * Загадки, которые открываются после решения этой.
-   * Пустой массив — загадка последняя в цепочке: после неё показывается финал.
+   * Финальный экран зависит не от пустого списка, а от того, решены ли все
+   * загадки (см. `useProgressStore`).
    */
   next: string[]
 }
@@ -38,14 +39,36 @@ export interface GridPuzzleConfig extends PuzzleBase {
   solution: number[]
 }
 
-export type Puzzle = SuitsPuzzleConfig | GridPuzzleConfig
+/**
+ * Римские цифры для загадки с цветными квадратами.
+ * Индекс в массиве — это значение, которое хранится в конфигурации.
+ */
+export const ROMAN = ['I', 'II', 'III', 'IV', 'V'] as const
+
+export type Roman = (typeof ROMAN)[number]
+
+/** Цвета квадратов; порядок фиксирован и задаёт расположение в сетке 2×2 */
+export const SQUARE_COLORS = ['red', 'green', 'blue', 'yellow'] as const
+
+export type SquareColor = (typeof SQUARE_COLORS)[number]
+
+/** Загадка с цветными квадратами: нужно выставить римские цифры */
+export interface ColorsPuzzleConfig extends PuzzleBase {
+  kind: 'colors'
+  /**
+   * Верные цифры — по одной на квадрат в порядке SQUARE_COLORS.
+   * Значение — индекс в ROMAN: 0 = I, 4 = V.
+   */
+  solution: number[]
+}
+
+export type Puzzle = SuitsPuzzleConfig | GridPuzzleConfig | ColorsPuzzleConfig
 
 /**
- * Диагонали сетки 7×7 — узор «крест».
- * Ряд 0: 0, 6 · ряд 1: 8, 12 · ряд 2: 16, 18 · ряд 3: 24 · ряд 4: 30, 32
- * ряд 5: 36, 40 · ряд 6: 42, 48
+ * Клетки, которые нужно закрасить в сетке 7×7.
+ * Индекс клетки: `row * 7 + col`.
  */
-const CROSS_7 = [0, 1,]
+const GRID_7_SOLUTION = [0, 1]
 
 export const puzzles: Puzzle[] = [
   {
@@ -59,15 +82,15 @@ export const puzzles: Puzzle[] = [
     id: '2',
     kind: 'grid',
     size: 7,
-    solution: CROSS_7,
+    solution: GRID_7_SOLUTION,
     background: '/backgrounds/re2.jpg',
     next: [],
   },
   {
     id: '3',
-    kind: 'suits',
-    // Заглушка: комбинацию нужно задать
-    solution: ['diamonds', 'hearts', 'clubs', 'spades'],
+    kind: 'colors',
+    // Верные цифры для квадратов в порядке: красный, зелёный, синий, жёлтый
+    solution: [0, 0, 0, 1],
     background: '/backgrounds/re3.jpg',
     next: [],
   },
