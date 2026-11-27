@@ -23,6 +23,9 @@ beforeAll(() => {
     addListener: () => {},
     removeListener: () => {},
   }))
+
+  // jsdom не умеет воспроизводить медиа — подменяем, чтобы клики по замку не падали
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
 })
 
 afterEach(() => {
@@ -116,6 +119,12 @@ describe('главная страница', () => {
     expect(wrapper.find('.home .lock').exists()).toBe(true)
   })
 
+  it('показывает заголовок RESIDENT EVIL над замком', async () => {
+    const { wrapper } = await mountApp()
+
+    expect(wrapper.find('.home__title').text()).toBe('RESIDENT EVIL')
+  })
+
   it('переходит к первой загадке при нажатии на замок', async () => {
     const { router, wrapper } = await mountApp()
 
@@ -124,6 +133,18 @@ describe('главная страница', () => {
 
     expect(router.currentRoute.value.name).toBe('puzzle')
     expect(router.currentRoute.value.params.id).toBe('1')
+  })
+
+  it('запускает звук при нажатии на замок', async () => {
+    const { wrapper } = await mountApp()
+
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play')
+    play.mockClear()
+
+    await wrapper.find('.home .lock').trigger('click')
+    await flushPromises()
+
+    expect(play).toHaveBeenCalled()
   })
 })
 
