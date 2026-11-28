@@ -2,32 +2,48 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { puzzles } from '@/data/puzzles'
+import { stagePuzzleIds } from '@/data/stages'
 import { useProgressStore } from '@/stores/progress'
 import LockButton from '@/components/LockButton.vue'
 
+/** Номер этапа, замки которого показываем: /select/1 → второй этап загадок */
 const { id } = defineProps<{ id: string }>()
 
 const router = useRouter()
 const progress = useProgressStore()
 
-const currentPuzzle = computed(() => puzzles.find((item) => item.id === id))
+const stageNumber = computed(() => Number(id))
 
-// Замки — все открытые загадки, включая решённые: они видны, но неактивны
-// При прямом заходе на /select/:id без прогресса показываем то, что открывает эта загадка
-const nextPuzzles = computed(() => {
-  const ids = new Set(progress.unlocked.map((p) => p.id))
-  for (const nextId of currentPuzzle.value?.next ?? []) ids.add(nextId)
-  return puzzles.filter((p) => ids.has(p.id))
-})
+// /select/:n показывает загадки следующего этапа, то есть stages[n]
+const stageLocks = computed(() =>
+  stagePuzzleIds(stageNumber.value + 1).map((puzzleId) => {
+    const puzzle = puzzles.find((item) => item.id === puzzleId)
+    const solved = progress.isSolved(puzzleId)
+    return {
+      id: puzzleId,
+      // Замок недоступен, если загадка решена или её ещё не сделали
+      disabled: solved || !puzzle,
+      label: !puzzle
+        ? `Загадка ${puzzleId} ещё не готова`
+        : solved
+          ? `Загадка ${puzzleId} разгадана`
+          : `Открыть загадку ${puzzleId}`,
+    }
+  }),
+)
 
-// Финал — когда разгаданы все загадки, а не когда у текущей пуст `next`
+// Финал — когда разгаданы все загадки всех этапов
 const isFinal = computed(() => progress.allSolved)
 
+// Фон — первой реализованной загадки этапа, иначе фон первой загадки игры
 const backgroundStyle = computed(() => {
-  const current = currentPuzzle.value
-  if (!current) return undefined
+  const first = stageLocks.value
+    .map((lock) => puzzles.find((item) => item.id === lock.id))
+    .find((item) => item !== undefined)
+  const background = first?.background ?? puzzles[0]?.background
+  if (!background) return undefined
   return {
-    backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.8)), url(${current.background})`,
+    backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.8)), url(${background})`,
   }
 })
 
@@ -54,11 +70,11 @@ function openPuzzle(puzzleId: string) {
 
     <template v-else>
       <LockButton
-        v-for="item in nextPuzzles"
-        :key="item.id"
-        :label="progress.isSolved(item.id) ? `Загадка ${item.id} разгадана` : `Открыть загадку ${item.id}`"
-        :disabled="progress.isSolved(item.id)"
-        @press="openPuzzle(item.id)"
+        v-for="lock in stageLocks"
+        :key="lock.id"
+        :label="lock.label"
+        :disabled="lock.disabled"
+        @press="openPuzzle(lock.id)"
       />
     </template>
   </div>

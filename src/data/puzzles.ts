@@ -90,7 +90,8 @@ export const puzzles: Puzzle[] = [
     size: 7,
     solution: GRID_7_SOLUTION,
     background: '/backgrounds/re2.jpg',
-    next: [],
+    // Вторая тройка загадок пока не реализована: замки видны на /select/2
+    next: ['4', '5', '6'],
   },
   {
     id: '3',
@@ -98,6 +99,6 @@ export const puzzles: Puzzle[] = [
     // Верные цифры для квадратов в порядке: красный, зелёный, синий, жёлтый
     solution: [0, 0, 0, 1],
     background: '/backgrounds/re3.jpg',
-    next: [],
+    next: ['4', '5', '6'],
   },
 ]

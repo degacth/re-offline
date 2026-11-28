@@ -1,0 +1,52 @@
+import { puzzles } from '@/data/puzzles'
+
+/**
+ * Этапы игры: каждый этап — группа загадок, которые открываются вместе.
+ * Этап 1 — стартовые загадки (те, на которые никто не ссылается в `next`),
+ * этап 2 — их `next`, и так далее.
+ *
+ * В этапах могут быть id загадок, которых ещё нет в `puzzles`: такие замки
+ * показываются на экране выбора как «в разработке».
+ */
+export const stages: string[][] = (() => {
+  const referenced = new Set<string>()
+  for (const puzzle of puzzles) {
+    for (const nextId of puzzle.next) referenced.add(nextId)
+  }
+
+  const result: string[][] = []
+  const seen = new Set<string>()
+  let current = puzzles.filter((p) => !referenced.has(p.id)).map((p) => p.id)
+
+  while (current.length > 0) {
+    const stage = current.filter((id) => !seen.has(id))
+    if (stage.length === 0) break
+    result.push(stage)
+    for (const id of stage) seen.add(id)
+
+    const next = new Set<string>()
+    for (const id of stage) {
+      const puzzle = puzzles.find((p) => p.id === id)
+      for (const nextId of puzzle?.next ?? []) {
+        if (!seen.has(nextId)) next.add(nextId)
+      }
+    }
+    current = [...next]
+  }
+
+  return result
+})()
+
+/** Все id загадок всех этапов, включая ещё не реализованные */
+export const allPuzzleIds = stages.flat()
+
+/** Номер этапа загадки (с единицы) или 0, если загадка не найдена */
+export function stageOf(puzzleId: string): number {
+  const index = stages.findIndex((ids) => ids.includes(puzzleId))
+  return index === -1 ? 0 : index + 1
+}
+
+/** Id загадок этапа по номеру (с единицы) */
+export function stagePuzzleIds(stageNumber: number): string[] {
+  return stages[stageNumber - 1] ?? []
+}

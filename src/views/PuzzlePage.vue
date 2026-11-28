@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { CloseOutlined } from '@ant-design/icons-vue'
 import { puzzles } from '@/data/puzzles'
+import { stageOf, stagePuzzleIds } from '@/data/stages'
 import { useProgressStore } from '@/stores/progress'
 import SuitsPuzzle from '@/components/puzzles/SuitsPuzzle.vue'
 import GridPuzzle from '@/components/puzzles/GridPuzzle.vue'
@@ -30,13 +31,21 @@ const backgroundStyle = computed(() => {
   }
 })
 
-/** Победа: помечаем загадку решённой и переходим на экран выбора */
+/**
+ * Победа: помечаем загадку решённой и уходим на экран выбора.
+ * Пока в этапе есть нерешённые загадки — возвращаемся на его экран,
+ * где решённый замок гаснет. Решён этап целиком — открываем следующий.
+ */
 function goToSelect() {
   const current = puzzle.value
   if (!current) return
   progress.markSolved(current.id)
-  // Единый экран выбора — всегда /select/1, чтобы не прыгать между страницами
-  router.push({ name: 'select', params: { id: '1' } })
+
+  const stage = stageOf(current.id)
+  const stageCleared = stagePuzzleIds(stage).every((id) => progress.isSolved(id))
+  const screen = stageCleared ? stage : stage - 1
+
+  router.push({ name: 'select', params: { id: String(screen) } })
 }
 
 /** Закрыть загадку и вернуться на экран выбора */

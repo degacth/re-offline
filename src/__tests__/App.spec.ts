@@ -372,8 +372,16 @@ describe('экран выбора загадок', () => {
   it('показывает замки при прямом заходе без пройденного прогресса', async () => {
     const { wrapper } = await mountApp('/select/1')
 
-    // Прогресс пуст, но экран открыт после загадки 1 — её next и показываем
+    // /select/1 — экран первого этапа: загадки 2 и 3
     expect(wrapper.findAll('.select .lock')).toHaveLength(2)
+  })
+
+  it('показывает три неактивных замка на экране следующего этапа', async () => {
+    const { wrapper } = await mountApp('/select/2')
+
+    // Загадки 4–6 ещё не реализованы: замки видны, но открыть их нельзя
+    expect(wrapper.findAll('.select .lock')).toHaveLength(3)
+    expect(wrapper.findAll('.select .lock--disabled')).toHaveLength(3)
   })
 
   it('замок открывает свою загадку', async () => {
@@ -427,39 +435,40 @@ describe('экран выбора загадок', () => {
     await fillCells(wrapper, gridPuzzleConfig().solution)
     await finishVictory()
 
-    // Возврат всегда на единый экран выбора, а не на /select/2
+    // Этап не закрыт (загадка 3 не решена) — остаёмся на его экране
     expect(router.currentRoute.value.name).toBe('select')
     expect(router.currentRoute.value.params.id).toBe('1')
     expect(wrapper.text()).not.toContain('Все загадки разгаданы!')
-    // Открытые загадки 2 и 3: решённая остаётся видимой, но неактивной
+    // Замки 2 и 3: решённый остаётся видимым, но неактивным
     expect(wrapper.findAll('.select .lock')).toHaveLength(2)
     expect(wrapper.findAll('.select .lock--disabled')).toHaveLength(1)
   })
 
-  it('показывает финал, когда решены все загадки', async () => {
+  it('открывает следующий этап, когда все загадки этапа решены', async () => {
     vi.useFakeTimers()
     const { router, wrapper } = await mountApp('/puzzle/1')
 
-    // Загадка 1 — карты
+    // Закрываем весь первый этап: загадки 1, 2 и 3
     await setCombination(wrapper, firstSolution())
     await finishVictory()
 
-    // Загадка 2 — сетка
     await router.push('/puzzle/2')
     await flushPromises()
     await fillCells(wrapper, gridPuzzleConfig().solution)
     await finishVictory()
-    expect(wrapper.text()).not.toContain('Все загадки разгаданы!')
 
-    // Загадка 3 — цветные квадраты
     await router.push('/puzzle/3')
     await flushPromises()
     await setDigits(wrapper, colorsPuzzleConfig().solution)
     await finishVictory()
 
+    // Следующий этап — /select/2 с тремя ещё не реализованными загадками
     expect(router.currentRoute.value.name).toBe('select')
-    expect(wrapper.text()).toContain('Все загадки разгаданы!')
-    expect(wrapper.findAll('.select .lock')).toHaveLength(0)
+    expect(router.currentRoute.value.params.id).toBe('2')
+    expect(wrapper.text()).not.toContain('Все загадки разгаданы!')
+    expect(wrapper.findAll('.select .lock')).toHaveLength(3)
+    // Загадок 4–6 ещё нет — их замки неактивны
+    expect(wrapper.findAll('.select .lock--disabled')).toHaveLength(3)
   })
 })
 

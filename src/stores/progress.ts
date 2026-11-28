@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { puzzles } from '@/data/puzzles'
+import { allPuzzleIds } from '@/data/stages'
 
 /**
  * Прогресс прохождения: какие загадки уже разгаданы.
@@ -23,24 +23,13 @@ export const useProgressStore = defineStore('progress', () => {
   const solvedSet = computed(() => new Set(solvedIds.value))
 
   /**
-   * Загадки, которые уже открыты игроку (их id перечислен в `next` хотя бы
-   * одной разгаданной загадки). Включает и решённые: экран выбора показывает
-   * их неактивными замками, чтобы был виден прогресс.
+   * Разгаданы ли все загадки игры.
+   * Учитываются и этапы, которые ещё не реализованы: пока в них есть
+   * нерешённые id, игра не считается пройденной.
    */
-  const unlocked = computed(() => {
-    const unlockedIds = new Set<string>()
-    for (const puzzle of puzzles) {
-      if (solvedSet.value.has(puzzle.id)) {
-        for (const nextId of puzzle.next) unlockedIds.add(nextId)
-      }
-    }
-    return puzzles.filter((p) => unlockedIds.has(p.id))
-  })
-
-  /** Разгаданы ли все загадки */
   const allSolved = computed(() =>
-    puzzles.every((p) => solvedSet.value.has(p.id)),
+    allPuzzleIds.every((id) => solvedSet.value.has(id)),
   )
 
-  return { solvedIds, markSolved, isSolved, unlocked, allSolved }
+  return { solvedIds, markSolved, isSolved, allSolved }
 })
