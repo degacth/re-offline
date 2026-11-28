@@ -12,8 +12,15 @@ const progress = useProgressStore()
 
 const currentPuzzle = computed(() => puzzles.find((item) => item.id === id))
 
-// Замки — только доступные и ещё не разгаданные загадки
-const nextPuzzles = computed(() => progress.available)
+// Замки — доступные и ещё не разгаданные загадки
+// При прямом заходе на /select/:id без прогресса показываем то, что открывает эта загадка
+const nextPuzzles = computed(() => {
+  const ids = new Set(progress.available.map((p) => p.id))
+  for (const nextId of currentPuzzle.value?.next ?? []) ids.add(nextId)
+  return puzzles.filter(
+    (p) => ids.has(p.id) && !progress.isSolved(p.id),
+  )
+})
 
 // Финал — когда разгаданы все загадки, а не когда у текущей пуст `next`
 const isFinal = computed(() => progress.allSolved)

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { CloseOutlined } from '@ant-design/icons-vue'
 import { puzzles } from '@/data/puzzles'
 import { useProgressStore } from '@/stores/progress'
 import SuitsPuzzle from '@/components/puzzles/SuitsPuzzle.vue'
@@ -36,10 +37,27 @@ function goToSelect() {
   progress.markSolved(current.id)
   router.push({ name: 'select', params: { id: current.id } })
 }
+
+/** Закрыть загадку и вернуться на экран выбора */
+function closePuzzle() {
+  const current = puzzle.value
+  if (!current) return
+  router.back()
+}
 </script>
 
 <template>
   <div class="puzzle" :style="backgroundStyle">
+    <button
+      v-if="puzzle"
+      class="puzzle__close"
+      type="button"
+      aria-label="Закрыть загадку и вернуться к выбору"
+      @click="closePuzzle"
+    >
+      <CloseOutlined />
+    </button>
+
     <SuitsPuzzle v-if="suitsPuzzle" :puzzle="suitsPuzzle" @solved="goToSelect" />
     <GridPuzzle v-else-if="gridPuzzle" :puzzle="gridPuzzle" @solved="goToSelect" />
     <ColorsPuzzle v-else-if="colorsPuzzle" :puzzle="colorsPuzzle" @solved="goToSelect" />
@@ -62,6 +80,7 @@ function goToSelect() {
 
 <style scoped lang="sass">
 .puzzle
+  position: relative
   min-height: 100vh
   display: flex
   align-items: center
@@ -70,6 +89,34 @@ function goToSelect() {
   background-position: center
   background-size: cover
   background-repeat: no-repeat
+
+  // Крестик закрытия в левом верхнем углу, поверх фона загадки
+  &__close
+    position: absolute
+    top: 24px
+    left: 24px
+    display: flex
+    align-items: center
+    justify-content: center
+    width: 48px
+    height: 48px
+    padding: 0
+    border: 1px solid rgba(255, 255, 255, 0.2)
+    border-radius: 50%
+    background: rgba(0, 0, 0, 0.5)
+    color: $text-primary
+    font-size: 24px
+    cursor: pointer
+    transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease
+
+    &:hover
+      transform: scale(1.08)
+      background: $red-700
+      color: #fff
+
+    &:focus-visible
+      outline: 2px solid $purple-500
+      outline-offset: 4px
 
   &__screen
     max-width: 480px

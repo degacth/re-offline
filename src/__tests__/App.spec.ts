@@ -170,6 +170,17 @@ describe('загадка с картами', () => {
     expect(hintIndex).toBeLessThan(cardsIndex)
   })
 
+  it('закрывает загадку крестиком и возвращает на предыдущий экран', async () => {
+    const { router, wrapper } = await mountApp('/')
+    await router.push('/puzzle/1')
+    await flushPromises()
+
+    await wrapper.find('.puzzle__close').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('home')
+  })
+
   it('переносит подсказку на новую строку по \\r', () => {
     const config = puzzles[0]
     if (config?.kind !== 'suits') throw new Error('Первая загадка должна быть с картами')
@@ -198,7 +209,8 @@ describe('загадка с картами', () => {
   it('не показывает кнопок проверки — только карты', async () => {
     const { wrapper } = await mountApp('/puzzle/1')
 
-    for (const button of wrapper.findAll('button')) {
+    // Крестик закрытия живёт на странице загадки, а не в блоке с картами
+    for (const button of wrapper.findAll('.suits-puzzle button')) {
       expect(button.classes()).toContain('suit-card')
     }
     expect(wrapper.text()).not.toContain('Проверить')
@@ -357,6 +369,13 @@ describe('загадка с цветными квадратами', () => {
 })
 
 describe('экран выбора загадок', () => {
+  it('показывает замки при прямом заходе без пройденного прогресса', async () => {
+    const { wrapper } = await mountApp('/select/1')
+
+    // Прогресс пуст, но экран открыт после загадки 1 — её next и показываем
+    expect(wrapper.findAll('.select .lock')).toHaveLength(2)
+  })
+
   it('замок открывает свою загадку', async () => {
     vi.useFakeTimers()
     const { router, wrapper } = await mountApp('/puzzle/1')
