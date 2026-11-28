@@ -9,6 +9,7 @@ import App from '../App.vue'
 import HomePage from '../views/HomePage.vue'
 import PuzzlePage from '../views/PuzzlePage.vue'
 import SelectPage from '../views/SelectPage.vue'
+import SuitsPuzzle from '../components/puzzles/SuitsPuzzle.vue'
 import { SUITS, puzzles } from '../data/puzzles'
 import type { Suit } from '../data/puzzles'
 
@@ -155,6 +156,34 @@ describe('загадка с картами', () => {
     expect(wrapper.findAll('.suit-card')).toHaveLength(4)
   })
 
+  it('показывает подсказку над блоком с картами', async () => {
+    const { wrapper } = await mountApp('/puzzle/1')
+
+    const hint = wrapper.find('.suits-puzzle__hint')
+    expect(hint.exists()).toBe(true)
+    expect(hint.text()).toContain('играть в карты')
+
+    // Подсказка идёт в разметке раньше карт
+    const hintIndex = wrapper.html().indexOf('suits-puzzle__hint')
+    const cardsIndex = wrapper.html().indexOf('suits-puzzle__cards')
+    expect(hintIndex).toBeGreaterThan(-1)
+    expect(hintIndex).toBeLessThan(cardsIndex)
+  })
+
+  it('переносит подсказку на новую строку по \\r', () => {
+    const config = puzzles[0]
+    if (config?.kind !== 'suits') throw new Error('Первая загадка должна быть с картами')
+
+    const wrapper = mount(SuitsPuzzle, {
+      props: { puzzle: { ...config, hint: 'Первая строка\rВторая строка' } },
+    })
+
+    // text() у test-utils схлопывает пробелы, поэтому проверяем исходный текстовый узел
+    expect(wrapper.find('.suits-puzzle__hint').element.textContent).toBe(
+      'Первая строка\nВторая строка',
+    )
+  })
+
   it('меняет масть карты на следующую по нажатию', async () => {
     const { wrapper } = await mountApp('/puzzle/1')
 
@@ -166,7 +195,7 @@ describe('загадка с картами', () => {
     expect(cards[0]?.attributes('aria-label')).toContain('червы')
   })
 
-  it('показывает только карты — без подсказок и кнопок проверки', async () => {
+  it('не показывает кнопок проверки — только карты', async () => {
     const { wrapper } = await mountApp('/puzzle/1')
 
     for (const button of wrapper.findAll('button')) {

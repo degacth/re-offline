@@ -25,6 +25,9 @@ watch(() => puzzle.id, resetCombination, { immediate: true })
 
 const cards = computed(() => picked.value.map((index) => SUITS[index] ?? SUITS[0]))
 
+// Подсказку размечают переносами \r — приводим их к \n и включаем pre-line в стилях
+const hintText = computed(() => puzzle.hint?.replace(/\r\n?/g, '\n'))
+
 function isSolved(): boolean {
   return cards.value.every((suit, index) => suit === puzzle.solution[index])
 }
@@ -43,26 +46,49 @@ function cycleSuit(index: number) {
 </script>
 
 <template>
-  <div class="suits-puzzle" :class="animationClass">
-    <SuitCard
-      v-for="(suit, index) in cards"
-      :key="index"
-      :suit="suit"
-      @press="cycleSuit(index)"
-    />
+  <div class="suits-puzzle">
+    <p v-if="puzzle.hint" class="suits-puzzle__hint">{{ hintText }}</p>
+
+    <div class="suits-puzzle__cards" :class="animationClass">
+      <SuitCard
+        v-for="(suit, index) in cards"
+        :key="index"
+        :suit="suit"
+        @press="cycleSuit(index)"
+      />
+    </div>
   </div>
 </template>
 
 <style scoped lang="sass">
 .suits-puzzle
   display: flex
-  justify-content: center
-  gap: clamp(8px, 2vw, 16px)
+  flex-direction: column
+  align-items: center
+  gap: clamp(16px, 3vw, 32px)
 
-  // Длительности синхронизированы с CELEBRATE_MS и EXIT_MS в useVictoryTransition
-  &.animated.tada
-    --animate-duration: 0.8s
+  &__hint
+    max-width: 840px
+    margin: 0
+    padding: 16px 24px
+    border-left: 3px solid $red-500
+    border-radius: 4px
+    background: rgba(0, 0, 0, 0.6)
+    color: $text-primary
+    font-size: clamp(15px, 1.4vw, 19px)
+    line-height: 1.6
+    white-space: pre-line
+    text-align: left
 
-  &.animated.zoomOut
-    --animate-duration: 0.5s
+  &__cards
+    display: flex
+    justify-content: center
+    gap: clamp(8px, 2vw, 16px)
+
+    // Длительности синхронизированы с CELEBRATE_MS и EXIT_MS в useVictoryTransition
+    &.animated.tada
+      --animate-duration: 0.8s
+
+    &.animated.zoomOut
+      --animate-duration: 0.5s
 </style>

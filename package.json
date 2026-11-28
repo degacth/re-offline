@@ -11,7 +11,8 @@
     "test:e2e": "playwright test",
     "build-only": "vite build",
     "type-check": "vue-tsc --build",
-    "start": "npm run dev"
+    "start": "npm run dev",
+    "check": "npm run test:unit && npm run type-check"
   },
   "dependencies": {
     "@ant-design/icons-vue": "^7.0.1",
