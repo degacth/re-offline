@@ -4,6 +4,7 @@ import { SUITS } from '@/data/puzzles'
 import type { SuitsPuzzleConfig } from '@/data/puzzles'
 import SuitCard from '@/components/SuitCard.vue'
 import { useVictoryTransition } from '@/composables/useVictoryTransition'
+import { formatHint } from '@/utils/hint'
 
 const { puzzle } = defineProps<{ puzzle: SuitsPuzzleConfig }>()
 const emit = defineEmits<{ solved: [] }>()
@@ -26,7 +27,7 @@ watch(() => puzzle.id, resetCombination, { immediate: true })
 const cards = computed(() => picked.value.map((index) => SUITS[index] ?? SUITS[0]))
 
 // Подсказку размечают переносами \r — приводим их к \n и включаем pre-line в стилях
-const hintText = computed(() => puzzle.hint?.replace(/\r\n?/g, '\n'))
+const hintText = computed(() => formatHint(puzzle.hint))
 
 function isSolved(): boolean {
   return cards.value.every((suit, index) => suit === puzzle.solution[index])

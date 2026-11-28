@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import type { GridPuzzleConfig } from '@/data/puzzles'
 import { useVictoryTransition } from '@/composables/useVictoryTransition'
+import { formatHint } from '@/utils/hint'
 
 const { puzzle } = defineProps<{ puzzle: GridPuzzleConfig }>()
 const emit = defineEmits<{ solved: [] }>()
@@ -22,6 +23,8 @@ function resetGrid() {
 watch(() => puzzle.id, resetGrid, { immediate: true })
 
 const target = computed(() => new Set(puzzle.solution))
+
+const hintText = computed(() => formatHint(puzzle.hint))
 
 const isSolved = computed(() =>
   filled.value.every((isFilled, index) => isFilled === target.value.has(index)),
@@ -49,32 +52,52 @@ function toggle(index: number) {
 </script>
 
 <template>
-  <div class="grid-puzzle" :class="animationClass" :style="gridStyle">
-    <button
-      v-for="(isFilled, index) in filled"
-      :key="index"
-      class="grid-puzzle__cell"
-      :class="{ 'grid-puzzle__cell--filled': isFilled }"
-      type="button"
-      :aria-pressed="isFilled"
-      :aria-label="cellLabel(index)"
-      @click="toggle(index)"
-    />
+  <div class="grid-puzzle">
+    <p v-if="puzzle.hint" class="grid-puzzle__hint">{{ hintText }}</p>
+
+    <div class="grid-puzzle__board" :class="animationClass" :style="gridStyle">
+      <button
+        v-for="(isFilled, index) in filled"
+        :key="index"
+        class="grid-puzzle__cell"
+        :class="{ 'grid-puzzle__cell--filled': isFilled }"
+        type="button"
+        :aria-pressed="isFilled"
+        :aria-label="cellLabel(index)"
+        @click="toggle(index)"
+      />
+    </div>
   </div>
 </template>
 
 <style scoped lang="sass">
 .grid-puzzle
-  display: grid
-  gap: clamp(4px, 1vw, 8px)
-  width: min(90vw, 420px)
+  display: flex
+  align-items: center
+  justify-content: center
+  gap: clamp(24px, 4vw, 48px)
+  width: 100%
 
-  // Длительности синхронизированы с CELEBRATE_MS и EXIT_MS в useVictoryTransition
-  &.animated.tada
-    --animate-duration: 0.8s
+  // Подсказка слева от сетки — стиль общий, задан миксином.
+  // Подсказка занимает левую половину, поле — правую, но на 20% меньше
+  // (40% вместо 50%) и по центру своей половины.
+  &__hint
+    +hint-block
+    flex: 0 0 50%
+    max-width: none
 
-  &.animated.zoomOut
-    --animate-duration: 0.5s
+  &__board
+    display: grid
+    flex: 0 0 40%
+    margin: 0 auto
+    gap: clamp(4px, 1vw, 8px)
+
+    // Длительности синхронизированы с CELEBRATE_MS и EXIT_MS в useVictoryTransition
+    &.animated.tada
+      --animate-duration: 0.8s
+
+    &.animated.zoomOut
+      --animate-duration: 0.5s
 
   &__cell
     aspect-ratio: 1

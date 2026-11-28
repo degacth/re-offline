@@ -246,6 +246,18 @@ describe('загадка с сеткой', () => {
     expect(wrapper.findAll('.grid-puzzle__cell')).toHaveLength(49)
   })
 
+  it('показывает подсказку слева от сетки', async () => {
+    const { wrapper } = await mountApp('/puzzle/2')
+
+    const hint = wrapper.find('.grid-puzzle__hint')
+    expect(hint.exists()).toBe(true)
+    expect(hint.text()).toContain('надувала шарики')
+
+    // В разметке подсказка идёт раньше сетки — при flex-row это слева
+    const html = wrapper.html()
+    expect(html.indexOf('grid-puzzle__hint')).toBeLessThan(html.indexOf('grid-puzzle__board'))
+  })
+
   it('закрашивает клетку по первому нажатию и снимает по второму', async () => {
     const { wrapper } = await mountApp('/puzzle/2')
 
@@ -314,7 +326,7 @@ describe('загадка с сеткой', () => {
 
     // Клик по уже закрашенной клетке не должен сбрасывать победу
     await wrapper.findAll('.grid-puzzle__cell')[0]?.trigger('click')
-    expect(wrapper.find('.suits-puzzle, .grid-puzzle').classes()).toContain('tada')
+    expect(wrapper.find('.suits-puzzle__cards, .grid-puzzle__board').classes()).toContain('tada')
   })
 })
 
