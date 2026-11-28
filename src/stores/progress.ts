@@ -23,19 +23,18 @@ export const useProgressStore = defineStore('progress', () => {
   const solvedSet = computed(() => new Set(solvedIds.value))
 
   /**
-   * Загадки, которые уже можно открыть (их id перечислен в `next` хотя бы
-   * одной разгаданной загадки), но которые ещё не решены.
+   * Загадки, которые уже открыты игроку (их id перечислен в `next` хотя бы
+   * одной разгаданной загадки). Включает и решённые: экран выбора показывает
+   * их неактивными замками, чтобы был виден прогресс.
    */
-  const available = computed(() => {
+  const unlocked = computed(() => {
     const unlockedIds = new Set<string>()
     for (const puzzle of puzzles) {
       if (solvedSet.value.has(puzzle.id)) {
         for (const nextId of puzzle.next) unlockedIds.add(nextId)
       }
     }
-    return puzzles.filter(
-      (p) => unlockedIds.has(p.id) && !solvedSet.value.has(p.id),
-    )
+    return puzzles.filter((p) => unlockedIds.has(p.id))
   })
 
   /** Разгаданы ли все загадки */
@@ -43,5 +42,5 @@ export const useProgressStore = defineStore('progress', () => {
     puzzles.every((p) => solvedSet.value.has(p.id)),
   )
 
-  return { solvedIds, markSolved, isSolved, available, allSolved }
+  return { solvedIds, markSolved, isSolved, unlocked, allSolved }
 })

@@ -1,13 +1,29 @@
 <script setup lang="ts">
 import { LockOutlined } from '@ant-design/icons-vue'
 
-const { label } = defineProps<{ label: string }>()
+const { label, disabled = false } = defineProps<{ label: string; disabled?: boolean }>()
 const emit = defineEmits<{ press: [] }>()
+
+function handleClick() {
+  if (disabled) return
+  emit('press')
+}
 </script>
 
 <template>
-  <button class="lock" type="button" :aria-label="label" @click="emit('press')">
-    <LockOutlined class="lock__icon animated pulse infinite" aria-hidden="true" />
+  <button
+    class="lock"
+    :class="{ 'lock--disabled': disabled }"
+    type="button"
+    :aria-label="label"
+    :disabled="disabled"
+    @click="handleClick"
+  >
+    <LockOutlined
+      class="lock__icon"
+      :class="disabled ? '' : 'animated pulse infinite'"
+      aria-hidden="true"
+    />
   </button>
 </template>
 
@@ -30,6 +46,17 @@ const emit = defineEmits<{ press: [] }>()
   &:focus-visible
     outline: 2px solid $purple-500
     outline-offset: 8px
+
+  // Решённая загадка: замок гаснет и больше не реагирует на наведение
+  &--disabled
+    cursor: default
+
+    &:hover
+      transform: none
+
+    .lock__icon
+      color: rgba(255, 255, 255, 0.25)
+      filter: none
 
   &__icon
     // Один цикл пульсации — 2 секунды (переменная из animate.css)

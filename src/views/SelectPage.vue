@@ -12,14 +12,12 @@ const progress = useProgressStore()
 
 const currentPuzzle = computed(() => puzzles.find((item) => item.id === id))
 
-// Замки — доступные и ещё не разгаданные загадки
+// Замки — все открытые загадки, включая решённые: они видны, но неактивны
 // При прямом заходе на /select/:id без прогресса показываем то, что открывает эта загадка
 const nextPuzzles = computed(() => {
-  const ids = new Set(progress.available.map((p) => p.id))
+  const ids = new Set(progress.unlocked.map((p) => p.id))
   for (const nextId of currentPuzzle.value?.next ?? []) ids.add(nextId)
-  return puzzles.filter(
-    (p) => ids.has(p.id) && !progress.isSolved(p.id),
-  )
+  return puzzles.filter((p) => ids.has(p.id))
 })
 
 // Финал — когда разгаданы все загадки, а не когда у текущей пуст `next`
@@ -54,12 +52,15 @@ function openPuzzle(puzzleId: string) {
       </template>
     </a-result>
 
-    <LockButton
-      v-for="item in nextPuzzles"
-      :key="item.id"
-      :label="`Открыть загадку ${item.id}`"
-      @press="openPuzzle(item.id)"
-    />
+    <template v-else>
+      <LockButton
+        v-for="item in nextPuzzles"
+        :key="item.id"
+        :label="progress.isSolved(item.id) ? `Загадка ${item.id} разгадана` : `Открыть загадку ${item.id}`"
+        :disabled="progress.isSolved(item.id)"
+        @press="openPuzzle(item.id)"
+      />
+    </template>
   </div>
 </template>
 

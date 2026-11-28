@@ -35,7 +35,8 @@ function goToSelect() {
   const current = puzzle.value
   if (!current) return
   progress.markSolved(current.id)
-  router.push({ name: 'select', params: { id: current.id } })
+  // Единый экран выбора — всегда /select/1, чтобы не прыгать между страницами
+  router.push({ name: 'select', params: { id: '1' } })
 }
 
 /** Закрыть загадку и вернуться на экран выбора */
