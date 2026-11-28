@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { puzzles } from '@/data/puzzles'
-import { stagePuzzleIds, selectHints } from '@/data/stages'
+import { stagePuzzleIds, selectHints, selectBackgrounds } from '@/data/stages'
 import { useProgressStore } from '@/stores/progress'
 import LockButton from '@/components/LockButton.vue'
 
@@ -38,12 +38,9 @@ const isFinal = computed(() => progress.allSolved)
 // Подсказки сверху и снизу от замков — задаются для каждого экрана отдельно
 const hints = computed(() => selectHints[stageNumber.value] ?? {})
 
-// Фон — первой реализованной загадки этапа, иначе фон первой загадки игры
+// Фон — свой кадр у каждого экрана выбора; запасной вариант — фон первой загадки
 const backgroundStyle = computed(() => {
-  const first = stageLocks.value
-    .map((lock) => puzzles.find((item) => item.id === lock.id))
-    .find((item) => item !== undefined)
-  const background = first?.background ?? puzzles[0]?.background
+  const background = selectBackgrounds[stageNumber.value] ?? puzzles[0]?.background
   if (!background) return undefined
   return {
     backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.8)), url(${background})`,

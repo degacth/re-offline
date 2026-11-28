@@ -33,8 +33,9 @@ function startGame() {
   justify-content: center
   gap: clamp(16px, 4vw, 40px)
   padding: 24px
-  // Затемняющий слой: заголовок и замок читаются на любом фоне
-  background-image: linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.75)), url('/backgrounds/re1.jpg')
+  // Затемняющий слой: заголовок и замок читаются на любом фоне.
+  // У главной страницы свой кадр, не совпадающий с фонами загадок.
+  background-image: linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.75)), url('/backgrounds/re10.jpg')
   background-position: center
   background-size: cover
   background-repeat: no-repeat

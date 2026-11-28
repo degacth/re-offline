@@ -51,6 +51,15 @@ export function stagePuzzleIds(stageNumber: number): string[] {
   return stages[stageNumber - 1] ?? []
 }
 
+/**
+ * Фоны экранов выбора по номеру экрана (`/select/:id`).
+ * У каждого экрана свой кадр: загадки занимают re1–re3, экраны выбора — re4–re5.
+ */
+export const selectBackgrounds: Record<number, string> = {
+  1: '/backgrounds/re4.jpg',
+  2: '/backgrounds/re5.jpg',
+}
+
 /** Текстовые подсказки на экране выбора: сверху и снизу от замков */
 export interface SelectHints {
   top?: string
