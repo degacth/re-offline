@@ -50,3 +50,23 @@ export function stageOf(puzzleId: string): number {
 export function stagePuzzleIds(stageNumber: number): string[] {
   return stages[stageNumber - 1] ?? []
 }
+
+/** Текстовые подсказки на экране выбора: сверху и снизу от замков */
+export interface SelectHints {
+  top?: string
+  bottom?: string
+}
+
+/** Подсказки экранов выбора по номеру экрана (`/select/:id`) */
+export const selectHints: Record<number, SelectHints> = {
+  1: {
+    top:
+      'В шкафчике внизу я положил свои инструменты, ' +
+      'которыми часто пользуюсь, без них у меня ничего бы не получилось.\n' +
+      'Возьми их, может тебе пригодятся.'
+      ,
+    bottom:
+      'ОСВОБОДИ ОДНОГО ЗАРАЖЁННОГО.\n Его пробудит фраза, ' +
+      'произнесённая громко 3 раза: «Мёртвый, стань живым».',
+  },
+}

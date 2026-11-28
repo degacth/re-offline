@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { puzzles } from '@/data/puzzles'
-import { stagePuzzleIds } from '@/data/stages'
+import { stagePuzzleIds, selectHints } from '@/data/stages'
 import { useProgressStore } from '@/stores/progress'
 import LockButton from '@/components/LockButton.vue'
 
@@ -34,6 +34,9 @@ const stageLocks = computed(() =>
 
 // Финал — когда разгаданы все загадки всех этапов
 const isFinal = computed(() => progress.allSolved)
+
+// Подсказки сверху и снизу от замков — задаются для каждого экрана отдельно
+const hints = computed(() => selectHints[stageNumber.value] ?? {})
 
 // Фон — первой реализованной загадки этапа, иначе фон первой загадки игры
 const backgroundStyle = computed(() => {
@@ -68,15 +71,21 @@ function openPuzzle(puzzleId: string) {
       </template>
     </a-result>
 
-    <template v-else>
-      <LockButton
-        v-for="lock in stageLocks"
-        :key="lock.id"
-        :label="lock.label"
-        :disabled="lock.disabled"
-        @press="openPuzzle(lock.id)"
-      />
-    </template>
+    <div v-else class="select__content">
+      <p v-if="hints.top" class="select__hint select__hint--top">{{ hints.top }}</p>
+
+      <div class="select__locks">
+        <LockButton
+          v-for="lock in stageLocks"
+          :key="lock.id"
+          :label="lock.label"
+          :disabled="lock.disabled"
+          @press="openPuzzle(lock.id)"
+        />
+      </div>
+
+      <p v-if="hints.bottom" class="select__hint select__hint--bottom">{{ hints.bottom }}</p>
+    </div>
   </div>
 </template>
 
@@ -86,8 +95,6 @@ function openPuzzle(puzzleId: string) {
   display: flex
   align-items: center
   justify-content: center
-  flex-wrap: wrap
-  gap: 24px
   padding: 24px
   background-position: center
   background-size: cover
@@ -95,4 +102,19 @@ function openPuzzle(puzzleId: string) {
 
   &__final
     max-width: 480px
+
+  &__content
+    display: flex
+    flex-direction: column
+    align-items: center
+    gap: clamp(24px, 4vh, 48px)
+
+  &__locks
+    display: flex
+    flex-wrap: wrap
+    justify-content: center
+    gap: 24px
+
+  &__hint
+    +hint-block
 </style>

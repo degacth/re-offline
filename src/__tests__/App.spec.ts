@@ -384,6 +384,26 @@ describe('экран выбора загадок', () => {
     expect(wrapper.findAll('.select .lock--disabled')).toHaveLength(3)
   })
 
+  it('показывает подсказки над и под замками на первом экране выбора', async () => {
+    const { wrapper } = await mountApp('/select/1')
+
+    const hints = wrapper.findAll('.select__hint')
+    expect(hints).toHaveLength(2)
+    expect(hints[0]?.text()).toContain('шкафчике')
+    expect(hints[1]?.text()).toContain('стань живым')
+
+    // Порядок в разметке: подсказка — замки — подсказка
+    const html = wrapper.html()
+    expect(html.indexOf('select__hint--top')).toBeLessThan(html.indexOf('select__locks'))
+    expect(html.indexOf('select__locks')).toBeLessThan(html.indexOf('select__hint--bottom'))
+  })
+
+  it('не показывает подсказки на экране без них', async () => {
+    const { wrapper } = await mountApp('/select/2')
+
+    expect(wrapper.findAll('.select__hint')).toHaveLength(0)
+  })
+
   it('замок открывает свою загадку', async () => {
     vi.useFakeTimers()
     const { router, wrapper } = await mountApp('/puzzle/1')

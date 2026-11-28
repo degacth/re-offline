@@ -68,18 +68,7 @@ function cycleSuit(index: number) {
   gap: clamp(16px, 3vw, 32px)
 
   &__hint
-    max-width: 1100px
-    margin: 0
-    padding: 16px 24px
-    border-left: 3px solid $red-500
-    border-radius: 4px
-    background: rgba(0, 0, 0, 0.2)
-    color: $text-primary
-    font-size: clamp(32px, 2.2vw, 44px)
-    font-family: 'Greengoth', Georgia, serif
-    line-height: 1.2
-    white-space: pre-line
-    text-align: left
+    +hint-block
 
   &__cards
     display: flex

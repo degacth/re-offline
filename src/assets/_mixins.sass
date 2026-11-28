@@ -1,0 +1,21 @@
+// Общие миксины проекта. Подключаются через additionalData в vite.config.ts,
+// поэтому доступны в любом .sass и <style lang="sass"> без импорта.
+
+// Переменные палитры нужны самому файлу миксинов: @use не реэкспортирует их
+@use "variables" as *
+
+// Текстовая подсказка: страница загадки и экран выбора загадок.
+// Переносы строк в тексте сохраняются (white-space: pre-line).
+=hint-block
+  max-width: 1100px
+  margin: 0
+  padding: 16px 24px
+  border-left: 3px solid $red-500
+  border-radius: 4px
+  background: rgba(0, 0, 0, 0.2)
+  color: $text-primary
+  font-family: 'Greengoth', Georgia, serif
+  font-size: clamp(32px, 2.2vw, 44px)
+  line-height: 1.2
+  white-space: pre-line
+  text-align: left

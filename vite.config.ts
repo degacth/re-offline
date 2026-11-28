@@ -20,9 +20,10 @@ export default defineConfig({
   css: {
     preprocessorOptions: {
       sass: {
-        // Переменные из _variables.sass доступны в каждом .sass и <style lang="sass">
-        // без явного @use. Синтаксис indented — без точки с запятой.
-        additionalData: '@use "@/assets/variables" as *\n',
+        // Переменные из _variables.sass и миксины из _mixins.sass доступны
+        // в каждом .sass и <style lang="sass"> без явного @use.
+        additionalData:
+          '@use "@/assets/variables" as *\n@use "@/assets/mixins" as *\n',
       },
     },
   },
