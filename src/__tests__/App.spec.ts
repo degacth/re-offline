@@ -392,6 +392,91 @@ describe('загадка с цветными квадратами', () => {
   })
 })
 
+describe('загадка со словом', () => {
+  /** Загадка 4 — «Зимой и летом одним цветом» */
+  function wordPuzzleConfig() {
+    const config = puzzles.find((p) => p.id === '4')
+    if (config?.kind !== 'word') throw new Error('Загадка 4 должна быть со словом')
+    return config
+  }
+
+  /** Посимвольно «печатает» слово, как игрок на клавиатуре */
+  async function typeWord(word: string) {
+    for (const letter of word) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: letter }))
+    }
+    await flushPromises()
+  }
+
+  it('показывает блоки по числу букв ответа', async () => {
+    const { wrapper } = await mountApp('/puzzle/4')
+
+    expect(wordPuzzleConfig().solution).toBe('КРОВЬ')
+    expect(wrapper.findAll('.word-puzzle__slot')).toHaveLength(5)
+    // Текст загадки виден игроку
+    expect(wrapper.find('.word-puzzle__question').text()).toContain('Зимой и летом')
+  })
+
+  it('кладёт буквы в блоки по нажатию клавиш', async () => {
+    const { wrapper } = await mountApp('/puzzle/4')
+
+    await typeWord('кро')
+
+    const slots = wrapper.findAll('.word-puzzle__slot')
+    expect(slots.map((slot) => slot.text())).toEqual(['К', 'Р', 'О', '', ''])
+  })
+
+  it('затирает неверное слово и начинает ввод с первого блока', async () => {
+    const { wrapper } = await mountApp('/puzzle/4')
+
+    // Неверное слово из пяти букв
+    await typeWord('лес')
+    await typeWord('ва')
+    expect(wrapper.findAll('.word-puzzle__slot').map((slot) => slot.text())).toEqual([
+      '',
+      '',
+      '',
+      '',
+      '',
+    ])
+
+    // Тот же ввод, что и раньше, теперь начинается заново
+    await typeWord('кровь')
+    expect(wrapper.findAll('.word-puzzle__slot').map((slot) => slot.text())).toEqual([
+      'К',
+      'Р',
+      'О',
+      'В',
+      'Ь',
+    ])
+  })
+
+  it('показывает подсказку под блоками', async () => {
+    const { wrapper } = await mountApp('/puzzle/4')
+
+    const hint = wrapper.find('.word-puzzle__hint')
+    expect(hint.exists()).toBe(true)
+    expect(hint.text()).toContain('фломастером')
+
+    // В разметке блоки идут раньше подсказки — при flex-column это сверху
+    const html = wrapper.html()
+    expect(html.indexOf('word-puzzle__slots')).toBeLessThan(html.indexOf('word-puzzle__hint'))
+  })
+
+  it('переходит на экран выбора после верного слова', async () => {
+    vi.useFakeTimers()
+    const { router, wrapper } = await mountApp('/puzzle/4')
+
+    await typeWord(wordPuzzleConfig().solution.toLowerCase())
+    expect(wrapper.find('.word-puzzle__slots').classes()).toContain('tada')
+
+    await finishVictory()
+
+    expect(router.currentRoute.value.name).toBe('select')
+    expect(router.currentRoute.value.params.id).toBe('2')
+  })
+})
+
 describe('экран выбора загадок', () => {
   it('показывает замки при прямом заходе без пройденного прогресса', async () => {
     const { wrapper } = await mountApp('/select/1')
@@ -400,12 +485,12 @@ describe('экран выбора загадок', () => {
     expect(wrapper.findAll('.select .lock')).toHaveLength(2)
   })
 
-  it('показывает три неактивных замка на экране следующего этапа', async () => {
+  it('показывает неактивные замки для ещё не реализованных загадок', async () => {
     const { wrapper } = await mountApp('/select/2')
 
-    // Загадки 4–6 ещё не реализованы: замки видны, но открыть их нельзя
+    // Загадок 5 и 6 ещё нет: их замки видны, но открыть их нельзя
     expect(wrapper.findAll('.select .lock')).toHaveLength(3)
-    expect(wrapper.findAll('.select .lock--disabled')).toHaveLength(3)
+    expect(wrapper.findAll('.select .lock--disabled')).toHaveLength(2)
   })
 
   it('показывает подсказки над и под замками на первом экране выбора', async () => {
@@ -506,13 +591,13 @@ describe('экран выбора загадок', () => {
     await setDigits(wrapper, colorsPuzzleConfig().solution)
     await finishVictory()
 
-    // Следующий этап — /select/2 с тремя ещё не реализованными загадками
+    // Следующий этап — /select/2 с тремя загадками: 4 реализована, 5 и 6 — ещё не готовы
     expect(router.currentRoute.value.name).toBe('select')
     expect(router.currentRoute.value.params.id).toBe('2')
     expect(wrapper.text()).not.toContain('Все загадки разгаданы!')
     expect(wrapper.findAll('.select .lock')).toHaveLength(3)
-    // Загадок 4–6 ещё нет — их замки неактивны
-    expect(wrapper.findAll('.select .lock--disabled')).toHaveLength(3)
+    // Загадок 5–6 ещё нет — их замки неактивны, 4 — решен или нет, но замок активен
+    expect(wrapper.findAll('.select .lock--disabled')).toHaveLength(2)
   })
 })
 

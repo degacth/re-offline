@@ -8,6 +8,7 @@ import { useProgressStore } from '@/stores/progress'
 import SuitsPuzzle from '@/components/puzzles/SuitsPuzzle.vue'
 import GridPuzzle from '@/components/puzzles/GridPuzzle.vue'
 import ColorsPuzzle from '@/components/puzzles/ColorsPuzzle.vue'
+import WordPuzzle from '@/components/puzzles/WordPuzzle.vue'
 
 const { id } = defineProps<{ id: string }>()
 
@@ -20,6 +21,7 @@ const puzzle = computed(() => puzzles.find((item) => item.id === id))
 const suitsPuzzle = computed(() => (puzzle.value?.kind === 'suits' ? puzzle.value : null))
 const gridPuzzle = computed(() => (puzzle.value?.kind === 'grid' ? puzzle.value : null))
 const colorsPuzzle = computed(() => (puzzle.value?.kind === 'colors' ? puzzle.value : null))
+const wordPuzzle = computed(() => (puzzle.value?.kind === 'word' ? puzzle.value : null))
 
 // Фон подставляется из данных загадки, а не из стилей компонента
 const backgroundStyle = computed(() => {
@@ -71,6 +73,8 @@ function closePuzzle() {
     <SuitsPuzzle v-if="suitsPuzzle" :puzzle="suitsPuzzle" @solved="goToSelect" />
     <GridPuzzle v-else-if="gridPuzzle" :puzzle="gridPuzzle" @solved="goToSelect" />
     <ColorsPuzzle v-else-if="colorsPuzzle" :puzzle="colorsPuzzle" @solved="goToSelect" />
+
+    <WordPuzzle v-else-if="wordPuzzle" :puzzle="wordPuzzle" @solved="goToSelect" />
 
     <a-result
       v-else

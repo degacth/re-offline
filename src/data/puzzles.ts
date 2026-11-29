@@ -64,7 +64,16 @@ export interface ColorsPuzzleConfig extends PuzzleBase {
   solution: number[]
 }
 
-export type Puzzle = SuitsPuzzleConfig | GridPuzzleConfig | ColorsPuzzleConfig
+/** Загадка со словом: ответ набирается с клавиатуры по буквам */
+export interface WordPuzzleConfig extends PuzzleBase {
+  kind: 'word'
+  /** Текст загадки, который видит игрок (например, «Зимой и летом одним цветом») */
+  question: string
+  /** Верное слово в верхнем регистре. Количество блоков равно его длине */
+  solution: string
+}
+
+export type Puzzle = SuitsPuzzleConfig | GridPuzzleConfig | ColorsPuzzleConfig | WordPuzzleConfig
 
 /**
  * Клетки, которые нужно закрасить в сетке 7×7.
@@ -109,5 +118,17 @@ export const puzzles: Puzzle[] = [
     solution: [0, 0, 0, 1],
     background: '/backgrounds/re3.jpg',
     next: ['4', '5', '6'],
+  },
+  {
+    id: '4',
+    kind: 'word',
+    question: 'Зимой и летом одним цветом',
+    hint:
+      'Это загадка с неожиданным ответом. Я его придумал, когда мылся в ванной, ' +
+      'и сразу же записал моим любимым фломастером-невидимкой, чтобы не забыть.',
+    // Ответ набирается с клавиатуры: по блоку на букву
+    solution: 'КРОВЬ',
+    background: '/backgrounds/re6.jpg',
+    next: [],
   },
 ]
