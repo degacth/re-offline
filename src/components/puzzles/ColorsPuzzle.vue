@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { ROMAN, SQUARE_COLORS } from '@/data/puzzles'
 import type { ColorsPuzzleConfig, SquareColor } from '@/data/puzzles'
 import { useVictoryTransition } from '@/composables/useVictoryTransition'
+import { formatHint } from '@/utils/hint'
 
 const { puzzle } = defineProps<{ puzzle: ColorsPuzzleConfig }>()
 const emit = defineEmits<{ solved: [] }>()
@@ -29,6 +30,8 @@ function resetDigits() {
 // Смена загадки без пересоздания компонента не должна оставлять старые цифры
 watch(() => puzzle.id, resetDigits, { immediate: true })
 
+const hintText = computed(() => formatHint(puzzle.hint))
+
 function isSolved(): boolean {
   return picked.value.every((value, index) => value === puzzle.solution[index])
 }
@@ -54,36 +57,58 @@ function cycleDigit(index: number) {
 </script>
 
 <template>
-  <div class="colors-puzzle" :class="animationClass">
-    <button
-      v-for="(color, index) in SQUARE_COLORS"
-      :key="color"
-      class="colors-puzzle__square"
-      :class="`colors-puzzle__square--${color}`"
-      type="button"
-      :aria-label="cellLabel(index)"
-      @click="cycleDigit(index)"
-    >
-      <span class="colors-puzzle__digit">
-        {{ ROMAN[picked[index] ?? 0] }}
-      </span>
-    </button>
+  <div class="colors-puzzle">
+    <p v-if="puzzle.hint" class="colors-puzzle__hint">{{ hintText }}</p>
+
+    <div class="colors-puzzle__board" :class="animationClass">
+      <button
+        v-for="(color, index) in SQUARE_COLORS"
+        :key="color"
+        class="colors-puzzle__square"
+        :class="`colors-puzzle__square--${color}`"
+        type="button"
+        :aria-label="cellLabel(index)"
+        @click="cycleDigit(index)"
+      >
+        <span class="colors-puzzle__digit">
+          {{ ROMAN[picked[index] ?? 0] }}
+        </span>
+      </button>
+    </div>
   </div>
 </template>
 
 <style scoped lang="sass">
 .colors-puzzle
-  display: grid
-  grid-template-columns: repeat(2, 1fr)
-  gap: clamp(6px, 1.5vw, 12px)
-  width: min(80vw, 360px)
+  display: flex
+  align-items: center
+  justify-content: center
+  gap: clamp(24px, 4vw, 48px)
+  width: 100%
 
-  // Длительности синхронизированы с CELEBRATE_MS и EXIT_MS в useVictoryTransition
-  &.animated.tada
-    --animate-duration: 0.8s
+  // Подсказка слева от поля — стиль общий, задан миксином.
+  // Подсказка занимает левую половину, поле — правую, но на 20% меньше
+  // (40% вместо 50%) и по центру своей половины.
+  &__hint
+    +hint-block
+    flex: 0 0 50%
+    max-width: none
 
-  &.animated.zoomOut
-    --animate-duration: 0.5s
+  &__board
+    display: grid
+    flex: 0 0 40%
+    min-width: 0
+    max-width: 50%
+    margin: 0 auto
+    grid-template-columns: repeat(2, 1fr)
+    gap: clamp(6px, 1.5vw, 12px)
+
+    // Длительности синхронизированы с CELEBRATE_MS и EXIT_MS в useVictoryTransition
+    &.animated.tada
+      --animate-duration: 0.8s
+
+    &.animated.zoomOut
+      --animate-duration: 0.5s
 
   &__square
     display: flex

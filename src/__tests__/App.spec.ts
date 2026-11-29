@@ -378,6 +378,18 @@ describe('загадка с цветными квадратами', () => {
     // Одна загадка из трёх — финала быть не должно
     expect(wrapper.text()).not.toContain('Все загадки разгаданы!')
   })
+
+  it('показывает подсказку слева от квадратов', async () => {
+    const { wrapper } = await mountApp('/puzzle/3')
+
+    const hint = wrapper.find('.colors-puzzle__hint')
+    expect(hint.exists()).toBe(true)
+    expect(hint.text()).toContain('свечи')
+
+    // В разметке подсказка идёт раньше поля — при flex-row это слева
+    const html = wrapper.html()
+    expect(html.indexOf('colors-puzzle__hint')).toBeLessThan(html.indexOf('colors-puzzle__board'))
+  })
 })
 
 describe('экран выбора загадок', () => {
