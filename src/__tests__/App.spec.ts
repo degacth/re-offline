@@ -477,6 +477,100 @@ describe('загадка со словом', () => {
   })
 })
 
+describe('загадка-сборка', () => {
+  function assemblyPuzzleConfig() {
+    const config = puzzles.find((p) => p.id === '5')
+    if (config?.kind !== 'assembly') throw new Error('Загадка 5 должна быть сборкой')
+    return config
+  }
+
+  /** Нажимает символы по их значению, как игрок кликает по ним мышью */
+  async function clickSymbols(wrapper: Awaited<ReturnType<typeof mountApp>>['wrapper'], symbols: string[]) {
+    const buttons = wrapper.findAll('.assembly-puzzle__symbol')
+    for (const symbol of symbols) {
+      const button = buttons.find((item) => item.text() === symbol)
+      if (!button) throw new Error(`Символ ${symbol} не найден`)
+      await button.trigger('click')
+    }
+    await flushPromises()
+  }
+
+  /** Символы верного рисунка: порядок не важен, сравнение идёт как набор */
+  function solutionSymbols(): string[] {
+    return assemblyPuzzleConfig().pieces.filter((piece) => piece.correct).map((piece) => piece.symbol)
+  }
+
+  /** Символ вне решения — для проверки лишних фрагментов */
+  function extraSymbol(): string {
+    const solution = new Set(solutionSymbols())
+    const symbol = assemblyPuzzleConfig().pieces.find((piece) => !solution.has(piece.symbol))?.symbol
+    if (symbol === undefined) throw new Error('В загадке нет лишних символов для запутывания')
+    return symbol
+  }
+
+  it('показывает символы вокруг области рисунка', async () => {
+    const config = assemblyPuzzleConfig()
+    const { wrapper } = await mountApp('/puzzle/5')
+
+    expect(wrapper.find('.assembly-puzzle__question').exists()).toBe(false)
+    expect(wrapper.findAll('.assembly-puzzle__symbol')).toHaveLength(config.pieces.length)
+    expect(wrapper.findAll('.assembly-puzzle__piece')).toHaveLength(0)
+  })
+
+  it('добавляет символ в рисунок по нажатию и убирает по повторному', async () => {
+    const first = solutionSymbols()[0]
+    if (first === undefined) throw new Error('В решении нет символов')
+
+    const { wrapper } = await mountApp('/puzzle/5')
+
+    await clickSymbols(wrapper, [first])
+    expect(wrapper.findAll('.assembly-puzzle__piece').map((piece) => piece.text())).toEqual([first])
+
+    await clickSymbols(wrapper, [first])
+    expect(wrapper.findAll('.assembly-puzzle__piece')).toHaveLength(0)
+  })
+
+  it('не решает загадку, пока в рисунке есть лишний символ', async () => {
+    vi.useFakeTimers()
+
+    const { router, wrapper } = await mountApp('/puzzle/5')
+
+    // Сначала неправильный — он мешает сборке
+    await clickSymbols(wrapper, [extraSymbol()])
+    // Теперь все правильные, но лишний уже в рисунке → не решает
+    await clickSymbols(wrapper, solutionSymbols())
+    vi.advanceTimersByTime(CELEBRATE_MS + EXIT_MS)
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('puzzle')
+  })
+
+  it('показывает подсказку под полем', async () => {
+    const { wrapper } = await mountApp('/puzzle/5')
+
+    const hint = wrapper.find('.assembly-puzzle__hint')
+    expect(hint.exists()).toBe(true)
+
+    // В разметке поле идёт раньше подсказки — при flex-column это сверху
+    const html = wrapper.html()
+    expect(html.indexOf('assembly-puzzle__field')).toBeLessThan(html.indexOf('assembly-puzzle__hint'))
+  })
+
+  it('переходит на экран выбора, когда собран верный набор в любом порядке', async () => {
+    vi.useFakeTimers()
+    const { router, wrapper } = await mountApp('/puzzle/5')
+
+    // Порядок не важен: решение проверяется как набор символов
+    await clickSymbols(wrapper, solutionSymbols().reverse())
+    expect(wrapper.find('.assembly-puzzle__canvas').classes()).toContain('tada')
+
+    await finishVictory()
+
+    expect(router.currentRoute.value.name).toBe('select')
+    expect(router.currentRoute.value.params.id).toBe('2')
+  })
+})
+
 describe('экран выбора загадок', () => {
   it('показывает замки при прямом заходе без пройденного прогресса', async () => {
     const { wrapper } = await mountApp('/select/1')
@@ -485,12 +579,12 @@ describe('экран выбора загадок', () => {
     expect(wrapper.findAll('.select .lock')).toHaveLength(2)
   })
 
-  it('показывает неактивные замки для ещё не реализованных загадок', async () => {
+  it('показывает неактивный замок для ещё не реализованной загадки', async () => {
     const { wrapper } = await mountApp('/select/2')
 
-    // Загадок 5 и 6 ещё нет: их замки видны, но открыть их нельзя
+    // Загадки 4 и 5 реализованы, загадки 6 ещё нет: её замок виден, но не открывается
     expect(wrapper.findAll('.select .lock')).toHaveLength(3)
-    expect(wrapper.findAll('.select .lock--disabled')).toHaveLength(2)
+    expect(wrapper.findAll('.select .lock--disabled')).toHaveLength(1)
   })
 
   it('показывает подсказки над и под замками на первом экране выбора', async () => {
@@ -591,13 +685,13 @@ describe('экран выбора загадок', () => {
     await setDigits(wrapper, colorsPuzzleConfig().solution)
     await finishVictory()
 
-    // Следующий этап — /select/2 с тремя загадками: 4 реализована, 5 и 6 — ещё не готовы
+    // Следующий этап — /select/2 с тремя загадками: 4 и 5 реализованы, 6 — ещё не готова
     expect(router.currentRoute.value.name).toBe('select')
     expect(router.currentRoute.value.params.id).toBe('2')
     expect(wrapper.text()).not.toContain('Все загадки разгаданы!')
     expect(wrapper.findAll('.select .lock')).toHaveLength(3)
-    // Загадок 5–6 ещё нет — их замки неактивны, 4 — решен или нет, но замок активен
-    expect(wrapper.findAll('.select .lock--disabled')).toHaveLength(2)
+    // Загадки 6 ещё нет — её замок неактивен
+    expect(wrapper.findAll('.select .lock--disabled')).toHaveLength(1)
   })
 })
 

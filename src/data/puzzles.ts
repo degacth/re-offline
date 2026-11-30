@@ -73,7 +73,41 @@ export interface WordPuzzleConfig extends PuzzleBase {
   solution: string
 }
 
-export type Puzzle = SuitsPuzzleConfig | GridPuzzleConfig | ColorsPuzzleConfig | WordPuzzleConfig
+/** Загадка со словом: ответ набирается с клавиатуры по буквам */
+export interface WordPuzzleConfig extends PuzzleBase {
+  kind: 'word'
+  /** Текст загадки, который видит игрок (например, «Зимой и летом одним цветом») */
+  question: string
+  /** Верное слово в верхнем регистре. Количество блоков равно его длине */
+  solution: string
+}
+
+/** Фрагмент рисунка: символ, его место в собранной картинке и размер */
+export interface AssemblyPiece {
+  /** Сам символ */
+  symbol: string
+  /** Центр фрагмента по горизонтали, в процентах от ширины области */
+  x: number
+  /** Центр фрагмента по вертикали, в процентах от высоты области */
+  y: number
+  /** Множитель размера относительно базового шрифта области */
+  scale: number
+  /** Входит ли фрагмент в верный рисунок */
+  correct: boolean
+}
+
+/** Загадка-сборка: нужно собрать рисунок из символов вокруг области */
+export interface AssemblyPuzzleConfig extends PuzzleBase {
+  kind: 'assembly'
+  /**
+   * Все фрагменты, разложенные вокруг области: и входящие в рисунок, и лишние
+   * для запутывания. Порядок не важен — загадка решена, когда в области лежат
+   * ровно фрагменты с `correct: true`.
+   */
+  pieces: AssemblyPiece[]
+}
+
+export type Puzzle = SuitsPuzzleConfig | GridPuzzleConfig | ColorsPuzzleConfig | WordPuzzleConfig | AssemblyPuzzleConfig | AssemblyPuzzleConfig
 
 /**
  * Клетки, которые нужно закрасить в сетке 7×7.
@@ -129,6 +163,34 @@ export const puzzles: Puzzle[] = [
     // Ответ набирается с клавиатуры: по блоку на букву
     solution: 'КРОВЬ',
     background: '/backgrounds/re6.jpg',
+    next: [],
+  },
+  {
+    id: '5',
+    kind: 'assembly',
+    hint:
+      'Сейчас бы я хотел почитать свои любимые книжки. \n' +
+      'Но папа их забрал, и носит в своём рюкзаке, говорит ты их потеряешь. А я даже для них закладки сделал.',
+    pieces: [
+      // — верные три —
+      { symbol: '♢', x: 50, y: 50, scale: 2.8, correct: true },
+      { symbol: '↜', x: 33, y: 50, scale: 1.9, correct: true },
+      { symbol: '↝', x: 67, y: 50, scale: 1.9, correct: true },
+      // — контурные отвлекающие —
+      { symbol: '△', x: 22, y: 24, scale: 1.7, correct: false },
+      { symbol: '☆', x: 78, y: 22, scale: 1.8, correct: false },
+      { symbol: '✖', x: 50, y: 15, scale: 1.5, correct: false },
+      { symbol: '⊕', x: 16, y: 62, scale: 1.6, correct: false },
+      { symbol: '⊗', x: 84, y: 64, scale: 1.6, correct: false },
+      { symbol: '⊙', x: 30, y: 84, scale: 1.5, correct: false },
+      { symbol: '↦', x: 70, y: 84, scale: 1.7, correct: false },
+      // — сплошные: мелкие, чтобы не перекрывать рисунок —
+      { symbol: '●', x: 62, y: 30, scale: 0.8, correct: false },
+      { symbol: '■', x: 38, y: 32, scale: 0.8, correct: false },
+      { symbol: '⬢', x: 50, y: 72, scale: 0.9, correct: false },
+      { symbol: '✦', x: 24, y: 44, scale: 1.0, correct: false },
+    ],
+    background: '/backgrounds/re7.jpg',
     next: [],
   },
 ]
