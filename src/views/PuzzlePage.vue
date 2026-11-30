@@ -31,7 +31,7 @@ const backgroundStyle = computed(() => {
   if (!current) return undefined
   return {
     // Слой затемнения сильный: элементы загадки должны читаться на любой картинке
-    backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.86)), url(${current.background})`,
+    backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.0), rgba(0, 0, 0, 0.5)), url(${current.background})`,
   }
 })
 
