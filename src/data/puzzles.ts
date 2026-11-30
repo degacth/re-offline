@@ -171,23 +171,28 @@ export const puzzles: Puzzle[] = [
     hint:
       'Сейчас бы я хотел почитать свои любимые книжки. \n' +
       'Но папа их забрал, и носит в своём рюкзаке, говорит ты их потеряешь. А я даже для них закладки сделал.',
+    // Верный рисунок: крупный ромб в центре, сквозь его середину проходят стрелки.
+    // Остальные фрагменты — для запутывания: ничем не выделяются, лежат в разных
+    // местах и разного размера. Сплошные фигуры берём мелкими, иначе они
+    // заслоняют рисунок целиком. Ромб '◇' не берём вовсе: путается с верным '♢'.
+    //
+    // Порядок в массиве задаёт расположение по кругу (первый — сверху, дальше по
+    // часовой), поэтому верные символы расставлены между лишними: случайные
+    // клики подряд не соберут рисунок.
     pieces: [
-      // — верные три —
       { symbol: '♢', x: 50, y: 50, scale: 2.8, correct: true },
-      { symbol: '↜', x: 33, y: 50, scale: 1.9, correct: true },
-      { symbol: '↝', x: 67, y: 50, scale: 1.9, correct: true },
-      // — контурные отвлекающие —
       { symbol: '△', x: 22, y: 24, scale: 1.7, correct: false },
-      { symbol: '☆', x: 78, y: 22, scale: 1.8, correct: false },
-      { symbol: '✖', x: 50, y: 15, scale: 1.5, correct: false },
-      { symbol: '⊕', x: 16, y: 62, scale: 1.6, correct: false },
-      { symbol: '⊗', x: 84, y: 64, scale: 1.6, correct: false },
-      { symbol: '⊙', x: 30, y: 84, scale: 1.5, correct: false },
-      { symbol: '↦', x: 70, y: 84, scale: 1.7, correct: false },
-      // — сплошные: мелкие, чтобы не перекрывать рисунок —
       { symbol: '●', x: 62, y: 30, scale: 0.8, correct: false },
+      { symbol: '☆', x: 78, y: 22, scale: 1.8, correct: false },
+      { symbol: '⊕', x: 16, y: 62, scale: 1.6, correct: false },
+      { symbol: '↜', x: 33, y: 50, scale: 1.9, correct: true },
+      { symbol: '✖', x: 50, y: 15, scale: 1.5, correct: false },
       { symbol: '■', x: 38, y: 32, scale: 0.8, correct: false },
+      { symbol: '↦', x: 70, y: 84, scale: 1.7, correct: false },
+      { symbol: '⊗', x: 84, y: 64, scale: 1.6, correct: false },
+      { symbol: '↝', x: 67, y: 50, scale: 1.9, correct: true },
       { symbol: '⬢', x: 50, y: 72, scale: 0.9, correct: false },
+      { symbol: '⊙', x: 30, y: 84, scale: 1.5, correct: false },
       { symbol: '✦', x: 24, y: 44, scale: 1.0, correct: false },
     ],
     background: '/backgrounds/re7.jpg',

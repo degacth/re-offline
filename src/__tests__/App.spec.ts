@@ -517,6 +517,22 @@ describe('загадка-сборка', () => {
     expect(wrapper.findAll('.assembly-puzzle__piece')).toHaveLength(0)
   })
 
+  it('не решает загадку несколькими первыми кликами подряд', async () => {
+    // Раскладка по кругу берётся из порядка в массиве: верные символы должны
+    // быть перемешаны с лишними, иначе случайные клики подряд угадывают ответ
+    const config = assemblyPuzzleConfig()
+    const correct = config.pieces.map((piece) => piece.correct)
+
+    correct.forEach((isCorrect, index) => {
+      if (!isCorrect) return
+      // Соседи по кругу: первый и последний элементы массива тоже смежны
+      const prev = (index - 1 + correct.length) % correct.length
+      const next = (index + 1) % correct.length
+      expect(correct[prev]).toBe(false)
+      expect(correct[next]).toBe(false)
+    })
+  })
+
   it('добавляет символ в рисунок по нажатию и убирает по повторному', async () => {
     const first = solutionSymbols()[0]
     if (first === undefined) throw new Error('В решении нет символов')
