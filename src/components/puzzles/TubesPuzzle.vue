@@ -320,9 +320,10 @@ $tube-liquids: (orange: $liquid-orange, green: $liquid-green, yellow: $liquid-ye
     font-family: Georgia, 'Times New Roman', serif
     font-size: clamp(22px, 2.4vw, 32px)
 
+// Жидкость в пробирках полупрозрачная: сквозь неё читается фон и блик стекла
 @each $name, $color in $tube-liquids
   .tube__fill--#{$name}
-    background: $color
+    background: rgba($color, 0.8)
 
 .dot
   width: clamp(28px, 2.6vw, 38px)

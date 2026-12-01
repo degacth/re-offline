@@ -227,7 +227,7 @@ export const puzzles: Puzzle[] = [
     // Три пробирки с фиксированным цветом и одна «пустая»: её цвет игрок
     // выбирает сам из трёх капель. Верный порядок переливания — зелёный,
     // жёлтый, фиолетовый, оранжевый; первым налитый слой ложится на дно.
-    tubes: ['orange', 'green', 'yellow'],
+    tubes: ['yellow', 'green', 'orange'],
     choices: ['red', 'purple', 'cyan', 'lime'],
     solution: ['green', 'yellow', 'purple', 'orange'],
     hint:
