@@ -18,6 +18,7 @@ const LIQUID_NAMES: Record<Liquid, string> = {
   red: 'красный',
   purple: 'фиолетовый',
   cyan: 'голубой',
+  lime: 'салатовый',
 }
 
 /** Цвет переменной пробирки — его выбирает игрок; null — ещё не выбран */
@@ -180,7 +181,7 @@ const targetLabel = computed(() =>
 
 <style scoped lang="sass">
 // Цвет жидкости для переменной пробирки: не выбран — пунктир и знак вопроса
-$tube-liquids: (orange: $liquid-orange, green: $liquid-green, yellow: $liquid-yellow, red: $liquid-red, purple: $liquid-purple, cyan: $liquid-cyan)
+$tube-liquids: (orange: $liquid-orange, green: $liquid-green, yellow: $liquid-yellow, red: $liquid-red, purple: $liquid-purple, cyan: $liquid-cyan, lime: $liquid-lime)
 
 .tubes-puzzle
   display: flex
@@ -290,7 +291,7 @@ $tube-liquids: (orange: $liquid-orange, green: $liquid-green, yellow: $liquid-ye
     left: 0
     right: 0
     bottom: 0
-    height: 72%
+    height: 25%
     box-shadow: inset 0 10px 14px rgba(0, 0, 0, 0.28)
 
     &--layer

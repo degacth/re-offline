@@ -103,7 +103,7 @@ export interface AssemblyPuzzleConfig extends PuzzleBase {
  * изначально, ещё три — варианты, из которых игрок выбирает цвет
  * «пустой» пробирки.
  */
-export const LIQUIDS = ['orange', 'green', 'yellow', 'red', 'purple', 'cyan'] as const
+export const LIQUIDS = ['orange', 'green', 'yellow', 'red', 'purple', 'cyan', 'lime'] as const
 
 export type Liquid = (typeof LIQUIDS)[number]
 
@@ -228,7 +228,7 @@ export const puzzles: Puzzle[] = [
     // выбирает сам из трёх капель. Верный порядок переливания — зелёный,
     // жёлтый, фиолетовый, оранжевый; первым налитый слой ложится на дно.
     tubes: ['orange', 'green', 'yellow'],
-    choices: ['red', 'purple', 'cyan'],
+    choices: ['red', 'purple', 'cyan', 'lime'],
     solution: ['green', 'yellow', 'purple', 'orange'],
     hint:
       'Нужно собрать раствор в толстой пробирке: переливай в неё жидкость по одной, ' +
