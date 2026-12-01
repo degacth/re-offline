@@ -127,12 +127,15 @@ const targetLabel = computed(() =>
         >
           <span class="tube__lip" />
           <span class="tube__body">
-            <span
-              v-if="color && !isPoured(index)"
-              class="tube__fill"
-              :class="`tube__fill--${color}`"
-            />
-            <span v-else-if="color === null" class="tube__mark">?</span>
+            <!-- Перелитая жидкость не исчезает мгновенно, а стекает вниз -->
+            <Transition name="drain">
+              <span
+                v-if="color && !isPoured(index)"
+                class="tube__fill"
+                :class="`tube__fill--${color}`"
+              />
+            </Transition>
+            <span v-if="color === null" class="tube__mark">?</span>
           </span>
         </button>
 
@@ -162,7 +165,8 @@ const targetLabel = computed(() =>
         >
           <span class="tube__lip" />
           <span class="tube__body">
-            <span class="tube__layers">
+            <!-- Жидкость в целевой пробирке нарастает снизу вверх и стекает назад -->
+            <TransitionGroup tag="span" name="pour" class="tube__layers">
               <span
                 v-for="(color, index) in poured"
                 :key="'layer-' + index"
@@ -170,7 +174,7 @@ const targetLabel = computed(() =>
                 :class="`tube__fill--${color}`"
                 :style="{ height: layerHeight }"
               />
-            </span>
+            </TransitionGroup>
             <span v-if="poured.length === 0" class="tube__mark">&#8595;</span>
           </span>
         </button>
@@ -181,7 +185,9 @@ const targetLabel = computed(() =>
 
 <style scoped lang="sass">
 // Цвет жидкости для переменной пробирки: не выбран — пунктир и знак вопроса
-$tube-liquids: (orange: $liquid-orange, green: $liquid-green, yellow: $liquid-yellow, red: $liquid-red, purple: $liquid-purple, cyan: $liquid-cyan, lime: $liquid-lime)
+// Цвета жидкостей: имена ключей в кавычках, иначе Sass считает их цветами
+// (purple, red, ...) и подставит в селекторы как hex — классы сломаются
+$tube-liquids: ("orange": $liquid-orange, "green": $liquid-green, "yellow": $liquid-yellow, "red": $liquid-red, "purple": $liquid-purple, "cyan": $liquid-cyan, "lime": $liquid-lime)
 
 .tubes-puzzle
   display: flex
@@ -309,6 +315,22 @@ $tube-liquids: (orange: $liquid-orange, green: $liquid-green, yellow: $liquid-ye
     display: flex
     flex-direction: column-reverse
     justify-content: flex-start
+
+  // Анимации переливания: жидкость уходит из пробирки и нарастает в целевой
+  .drain-leave-active,
+  .pour-enter-active,
+  .pour-leave-active
+    transition: transform 0.6s ease
+    transform-origin: bottom
+
+  .drain-leave-to
+    transform: scaleY(0)
+
+  .pour-enter-from
+    transform: scaleY(0)
+
+  .pour-leave-to
+    transform: scaleY(0)
 
   &__mark
     position: absolute
