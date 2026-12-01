@@ -11,7 +11,7 @@ import PuzzlePage from '../views/PuzzlePage.vue'
 import SelectPage from '../views/SelectPage.vue'
 import SuitsPuzzle from '../components/puzzles/SuitsPuzzle.vue'
 import { SUITS, puzzles } from '../data/puzzles'
-import type { Suit } from '../data/puzzles'
+import type { Liquid, Suit } from '../data/puzzles'
 
 /** Длительности победной анимации из useVictoryTransition */
 const CELEBRATE_MS = 800
@@ -104,6 +104,20 @@ async function setDigits(wrapper: VueWrapper, solution: number[]) {
     for (let step = 0; step < value; step += 1) {
       await squares[index]?.trigger('click')
     }
+  }
+}
+
+/** Конфигурация загадки с пробирками */
+function tubesPuzzleConfig() {
+  const puzzle = puzzles.find((item) => item.kind === 'tubes')
+  if (puzzle?.kind !== 'tubes') throw new Error('Загадка с пробирками не найдена')
+  return puzzle
+}
+
+/** Переливает пробирки заданных цветов кликами по порядку */
+async function pourTubes(wrapper: VueWrapper, colors: Liquid[]) {
+  for (const color of colors) {
+    await wrapper.find(`.tube--${color}`)?.trigger('click')
   }
 }
 
@@ -587,6 +601,119 @@ describe('загадка-сборка', () => {
   })
 })
 
+describe('загадка с пробирками', () => {
+  it('ставит капли в штатив справа от переменной пробирки, а цель — вниз', async () => {
+    const { wrapper } = await mountApp('/puzzle/6')
+
+    const config = tubesPuzzleConfig()
+    // На штативе пробирки-источники: три с цветом + одна переменная
+    expect(wrapper.findAll('.tubes-puzzle__rack .tube')).toHaveLength(config.tubes.length + 1)
+    expect(wrapper.find('.tubes-puzzle__rack .tube--none').exists()).toBe(true)
+
+    // Капли относятся к переменной пробирке, поэтому стоят в штативе сразу за ней
+    const html = wrapper.html()
+    const dots = html.indexOf('tubes-puzzle__dots')
+    expect(dots).toBeGreaterThan(html.indexOf('tube--none'))
+    expect(dots).toBeLessThan(html.indexOf('tubes-puzzle__result'))
+    expect(wrapper.findAll('.tubes-puzzle__dots .dot')).toHaveLength(config.choices.length)
+
+    // Целевая пробирка одна и стоит в нижнем ряду, под штативом
+    expect(wrapper.findAll('.tubes-puzzle__result .tube--target')).toHaveLength(1)
+  })
+
+  it('не даёт перелить пробирку, пока её цвет не выбран', async () => {
+    const { wrapper } = await mountApp('/puzzle/6')
+
+    expect(wrapper.find('.tube--none').attributes('disabled')).toBeDefined()
+  })
+
+  it('решается выбором верного цвета и переливанием по порядку', async () => {
+    vi.useFakeTimers()
+    const { router, wrapper } = await mountApp('/puzzle/6')
+
+    await wrapper.find('.dot--purple').trigger('click')
+    await pourTubes(wrapper, tubesPuzzleConfig().solution)
+
+    expect(wrapper.find('.tubes-puzzle__board').classes()).toContain('tada')
+
+    await finishVictory()
+
+    expect(router.currentRoute.value.name).toBe('select')
+    expect(router.currentRoute.value.params.id).toBe('2')
+  })
+
+  it('не решает верный порядок, но неверный цвет четвёртой пробирки', async () => {
+    vi.useFakeTimers()
+    const { router, wrapper } = await mountApp('/puzzle/6')
+
+    // Красный вместо фиолетового — слои не сходятся с ответом
+    await wrapper.find('.dot--red').trigger('click')
+    await pourTubes(wrapper, ['green', 'yellow', 'red', 'orange'])
+    vi.advanceTimersByTime(CELEBRATE_MS + EXIT_MS)
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('puzzle')
+  })
+
+  it('не решает переливанием не в том порядке', async () => {
+    vi.useFakeTimers()
+    const { router, wrapper } = await mountApp('/puzzle/6')
+
+    await wrapper.find('.dot--purple').trigger('click')
+    // Те же цвета, но фиолетовый налит раньше жёлтого
+    await pourTubes(wrapper, ['green', 'purple', 'yellow', 'orange'])
+    vi.advanceTimersByTime(CELEBRATE_MS + EXIT_MS)
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('puzzle')
+  })
+
+  it('клик по целевой пробирке возвращает жидкость и позволяет налить заново', async () => {
+    vi.useFakeTimers()
+    const { wrapper } = await mountApp('/puzzle/6')
+
+    await wrapper.find('.dot--purple').trigger('click')
+    await pourTubes(wrapper, ['green', 'yellow'])
+    expect(wrapper.findAll('.tube__fill--layer')).toHaveLength(2)
+
+    await wrapper.find('.tube--target').trigger('click')
+    expect(wrapper.findAll('.tube__fill--layer')).toHaveLength(0)
+    // Пробирки снова полны и кликабельны
+    expect(wrapper.find('.tube--green').attributes('disabled')).toBeUndefined()
+
+    // После сброса загадка решается
+    await pourTubes(wrapper, tubesPuzzleConfig().solution)
+    expect(wrapper.find('.tubes-puzzle__board').classes()).toContain('tada')
+  })
+
+  it('блокирует выбор цвета во время победной анимации', async () => {
+    vi.useFakeTimers()
+    const { router, wrapper } = await mountApp('/puzzle/6')
+
+    await wrapper.find('.dot--purple').trigger('click')
+    await pourTubes(wrapper, tubesPuzzleConfig().solution)
+    expect(wrapper.find('.tubes-puzzle__board').classes()).toContain('tada')
+
+    // Анимация идёт: клик по капле не меняет цвет и не сбивает победу
+    await wrapper.find('.dot--cyan').trigger('click')
+    await finishVictory()
+
+    expect(router.currentRoute.value.name).toBe('select')
+    expect(router.currentRoute.value.params.id).toBe('2')
+  })
+
+  it('показывает подсказку слева от поля', async () => {
+    const { wrapper } = await mountApp('/puzzle/6')
+
+    const hint = wrapper.find('.tubes-puzzle__hint')
+    expect(hint.exists()).toBe(true)
+
+    // В разметке подсказка идёт раньше поля — при flex-row это слева
+    const html = wrapper.html()
+    expect(html.indexOf('tubes-puzzle__hint')).toBeLessThan(html.indexOf('tubes-puzzle__board'))
+  })
+})
+
 describe('экран выбора загадок', () => {
   it('показывает замки при прямом заходе без пройденного прогресса', async () => {
     const { wrapper } = await mountApp('/select/1')
@@ -595,12 +722,12 @@ describe('экран выбора загадок', () => {
     expect(wrapper.findAll('.select .lock')).toHaveLength(2)
   })
 
-  it('показывает неактивный замок для ещё не реализованной загадки', async () => {
+  it('показывает активные замки, когда все загадки этапа реализованы', async () => {
     const { wrapper } = await mountApp('/select/2')
 
-    // Загадки 4 и 5 реализованы, загадки 6 ещё нет: её замок виден, но не открывается
+    // Загадки 4, 5 и 6 реализованы — без прогресса активны все замки этапа
     expect(wrapper.findAll('.select .lock')).toHaveLength(3)
-    expect(wrapper.findAll('.select .lock--disabled')).toHaveLength(1)
+    expect(wrapper.findAll('.select .lock--disabled')).toHaveLength(0)
   })
 
   it('показывает подсказки над и под замками на первом экране выбора', async () => {
@@ -617,8 +744,23 @@ describe('экран выбора загадок', () => {
     expect(html.indexOf('select__locks')).toBeLessThan(html.indexOf('select__hint--bottom'))
   })
 
-  it('не показывает подсказки на экране без них', async () => {
+  it('показывает подсказки над и под замками на втором экране выбора', async () => {
     const { wrapper } = await mountApp('/select/2')
+
+    const hints = wrapper.findAll('.select__hint')
+    expect(hints).toHaveLength(2)
+    // Регистр в текстах подсказок правится по ходу игры, поэтому проверяем без его учёта
+    expect(hints[0]?.text().toLowerCase()).toContain('любимые вещи')
+    expect(hints[1]?.text().toLowerCase()).toContain('иди на свет')
+
+    // Порядок в разметке: подсказка — замки — подсказка
+    const html = wrapper.html()
+    expect(html.indexOf('select__hint--top')).toBeLessThan(html.indexOf('select__locks'))
+    expect(html.indexOf('select__locks')).toBeLessThan(html.indexOf('select__hint--bottom'))
+  })
+
+  it('не показывает подсказки на экране без них', async () => {
+    const { wrapper } = await mountApp('/select/3')
 
     expect(wrapper.findAll('.select__hint')).toHaveLength(0)
   })
@@ -701,13 +843,13 @@ describe('экран выбора загадок', () => {
     await setDigits(wrapper, colorsPuzzleConfig().solution)
     await finishVictory()
 
-    // Следующий этап — /select/2 с тремя загадками: 4 и 5 реализованы, 6 — ещё не готова
+    // Следующий этап — /select/2 с тремя реализованными загадками
     expect(router.currentRoute.value.name).toBe('select')
     expect(router.currentRoute.value.params.id).toBe('2')
     expect(wrapper.text()).not.toContain('Все загадки разгаданы!')
     expect(wrapper.findAll('.select .lock')).toHaveLength(3)
-    // Загадки 6 ещё нет — её замок неактивен
-    expect(wrapper.findAll('.select .lock--disabled')).toHaveLength(1)
+    // Все три загадки реализованы — ни одной неактивной
+    expect(wrapper.findAll('.select .lock--disabled')).toHaveLength(0)
   })
 })
 

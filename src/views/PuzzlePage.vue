@@ -10,6 +10,7 @@ import GridPuzzle from '@/components/puzzles/GridPuzzle.vue'
 import ColorsPuzzle from '@/components/puzzles/ColorsPuzzle.vue'
 import WordPuzzle from '@/components/puzzles/WordPuzzle.vue'
 import AssemblyPuzzle from '@/components/puzzles/AssemblyPuzzle.vue'
+import TubesPuzzle from '@/components/puzzles/TubesPuzzle.vue'
 
 const { id } = defineProps<{ id: string }>()
 
@@ -24,6 +25,7 @@ const gridPuzzle = computed(() => (puzzle.value?.kind === 'grid' ? puzzle.value 
 const colorsPuzzle = computed(() => (puzzle.value?.kind === 'colors' ? puzzle.value : null))
 const wordPuzzle = computed(() => (puzzle.value?.kind === 'word' ? puzzle.value : null))
 const assemblyPuzzle = computed(() => (puzzle.value?.kind === 'assembly' ? puzzle.value : null))
+const tubesPuzzle = computed(() => (puzzle.value?.kind === 'tubes' ? puzzle.value : null))
 
 // Фон подставляется из данных загадки, а не из стилей компонента
 const backgroundStyle = computed(() => {
@@ -79,6 +81,8 @@ function closePuzzle() {
     <WordPuzzle v-else-if="wordPuzzle" :puzzle="wordPuzzle" @solved="goToSelect" />
 
     <AssemblyPuzzle v-else-if="assemblyPuzzle" :puzzle="assemblyPuzzle" @solved="goToSelect" />
+
+    <TubesPuzzle v-else-if="tubesPuzzle" :puzzle="tubesPuzzle" @solved="goToSelect" />
 
     <a-result
       v-else

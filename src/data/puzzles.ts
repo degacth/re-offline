@@ -73,15 +73,6 @@ export interface WordPuzzleConfig extends PuzzleBase {
   solution: string
 }
 
-/** Загадка со словом: ответ набирается с клавиатуры по буквам */
-export interface WordPuzzleConfig extends PuzzleBase {
-  kind: 'word'
-  /** Текст загадки, который видит игрок (например, «Зимой и летом одним цветом») */
-  question: string
-  /** Верное слово в верхнем регистре. Количество блоков равно его длине */
-  solution: string
-}
-
 /** Фрагмент рисунка: символ, его место в собранной картинке и размер */
 export interface AssemblyPiece {
   /** Сам символ */
@@ -107,7 +98,39 @@ export interface AssemblyPuzzleConfig extends PuzzleBase {
   pieces: AssemblyPiece[]
 }
 
-export type Puzzle = SuitsPuzzleConfig | GridPuzzleConfig | ColorsPuzzleConfig | WordPuzzleConfig | AssemblyPuzzleConfig | AssemblyPuzzleConfig
+/**
+ * Цвета жидкостей в загадке с пробирками. Три из них заданы у пробирок
+ * изначально, ещё три — варианты, из которых игрок выбирает цвет
+ * «пустой» пробирки.
+ */
+export const LIQUIDS = ['orange', 'green', 'yellow', 'red', 'purple', 'cyan'] as const
+
+export type Liquid = (typeof LIQUIDS)[number]
+
+/** Загадка с пробирками: жидкость переливают в одну пробирку по порядку */
+export interface TubesPuzzleConfig extends PuzzleBase {
+  kind: 'tubes'
+  /** Цвета пробирок с фиксированным содержимым, порядок — слева направо */
+  tubes: Liquid[]
+  /**
+   * Варианты цвета для последней пробирки: у неё цвета нет, игрок выбирает
+   * один из этих кликом по капле.
+   */
+  choices: Liquid[]
+  /**
+   * Верный порядок переливания: первый элемент — нижний слой собранной
+   * пробирки, последний — верхний.
+   */
+  solution: Liquid[]
+}
+
+export type Puzzle =
+  | SuitsPuzzleConfig
+  | GridPuzzleConfig
+  | ColorsPuzzleConfig
+  | WordPuzzleConfig
+  | AssemblyPuzzleConfig
+  | TubesPuzzleConfig
 
 /**
  * Клетки, которые нужно закрасить в сетке 7×7.
@@ -196,6 +219,24 @@ export const puzzles: Puzzle[] = [
       { symbol: '✦', x: 24, y: 44, scale: 1.0, correct: false },
     ],
     background: '/backgrounds/re7.jpg',
+    next: [],
+  },
+  {
+    id: '6',
+    kind: 'tubes',
+    // Три пробирки с фиксированным цветом и одна «пустая»: её цвет игрок
+    // выбирает сам из трёх капель. Верный порядок переливания — зелёный,
+    // жёлтый, фиолетовый, оранжевый; первым налитый слой ложится на дно.
+    tubes: ['orange', 'green', 'yellow'],
+    choices: ['red', 'purple', 'cyan'],
+    solution: ['green', 'yellow', 'purple', 'orange'],
+    hint:
+      'Нужно собрать раствор в толстой пробирке: переливай в неё жидкость по одной, ' +
+      'что налито первым — ляжет на дно.\n' +
+      'У одной пробирки цвет не задан — выбери его из капель рядом с ней. Не угадаешь — ' +
+      'слои не сойдутся.\n' +
+      'Ошибся в порядке? Нажми на собранную пробирку: всё вернётся на место.',
+    background: '/backgrounds/re8.jpg',
     next: [],
   },
 ]
