@@ -21,6 +21,11 @@ const router = createRouter({
       props: true,
       component: () => import('@/views/SelectPage.vue'),
     },
+    {
+      path: '/finish',
+      name: 'finish',
+      component: () => import('@/views/FinishPage.vue'),
+    },
   ],
 })
 

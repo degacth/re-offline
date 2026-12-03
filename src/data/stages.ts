@@ -40,6 +40,9 @@ export const stages: string[][] = (() => {
 /** Все id загадок всех этапов, включая ещё не реализованные */
 export const allPuzzleIds = stages.flat()
 
+/** Номер последнего этапа — закрытие этого этапа означает конец игры */
+export const lastStage = stages.length
+
 /** Номер этапа загадки (с единицы) или 0, если загадка не найдена */
 export function stageOf(puzzleId: string): number {
   const index = stages.findIndex((ids) => ids.includes(puzzleId))

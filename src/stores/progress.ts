@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { allPuzzleIds } from '@/data/stages'
+import { lastStage, stagePuzzleIds } from '@/data/stages'
 
 /**
  * Прогресс прохождения: какие загадки уже разгаданы.
@@ -23,13 +23,15 @@ export const useProgressStore = defineStore('progress', () => {
   const solvedSet = computed(() => new Set(solvedIds.value))
 
   /**
-   * Разгаданы ли все загадки игры.
-   * Учитываются и этапы, которые ещё не реализованы: пока в них есть
-   * нерешённые id, игра не считается пройденной.
+   * Игра пройдена: закрыт последний этап.
+   * Загадки предыдущих этапов не проверяются: иначе финал не наступал бы,
+   * если игрок решал только последний этап, и не наступал бы вовсе, пока
+   * впереди есть этапы с ещё не реализованными загадками.
    */
-  const allSolved = computed(() =>
-    allPuzzleIds.every((id) => solvedSet.value.has(id)),
-  )
+  const gameFinished = computed(() => {
+    const ids = stagePuzzleIds(lastStage)
+    return ids.length > 0 && ids.every((id) => solvedSet.value.has(id))
+  })
 
-  return { solvedIds, markSolved, isSolved, allSolved }
+  return { solvedIds, markSolved, isSolved, gameFinished }
 })

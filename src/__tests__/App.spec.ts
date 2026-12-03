@@ -9,8 +9,10 @@ import App from '../App.vue'
 import HomePage from '../views/HomePage.vue'
 import PuzzlePage from '../views/PuzzlePage.vue'
 import SelectPage from '../views/SelectPage.vue'
+import FinishPage from '../views/FinishPage.vue'
 import SuitsPuzzle from '../components/puzzles/SuitsPuzzle.vue'
 import { SUITS, puzzles } from '../data/puzzles'
+import { finishScreen } from '../data/finish'
 import type { Liquid, Suit } from '../data/puzzles'
 
 /** Длительности победной анимации из useVictoryTransition */
@@ -40,6 +42,7 @@ function createTestRouter() {
       { path: '/', name: 'home', component: HomePage },
       { path: '/puzzle/:id', name: 'puzzle', props: true, component: PuzzlePage },
       { path: '/select/:id', name: 'select', props: true, component: SelectPage },
+      { path: '/finish', name: 'finish', component: FinishPage },
     ],
   })
 }
@@ -388,9 +391,8 @@ describe('загадка с цветными квадратами', () => {
     await setDigits(wrapper, colors.solution)
     await finishVictory()
 
+    // Одна загадка из трёх решена — до финала ещё далеко
     expect(router.currentRoute.value.name).toBe('select')
-    // Одна загадка из трёх — финала быть не должно
-    expect(wrapper.text()).not.toContain('Все загадки разгаданы!')
   })
 
   it('показывает подсказку слева от квадратов', async () => {
@@ -802,7 +804,7 @@ describe('экран выбора загадок', () => {
     expect(router.currentRoute.value.params.id).toBe('1')
   })
 
-  it('не показывает финал, пока решены не все загадки', async () => {
+  it('не ведёт на финал, пока этап не закрыт', async () => {
     vi.useFakeTimers()
     const { router, wrapper } = await mountApp('/puzzle/1')
 
@@ -819,7 +821,6 @@ describe('экран выбора загадок', () => {
     // Этап не закрыт (загадка 3 не решена) — остаёмся на его экране
     expect(router.currentRoute.value.name).toBe('select')
     expect(router.currentRoute.value.params.id).toBe('1')
-    expect(wrapper.text()).not.toContain('Все загадки разгаданы!')
     // Замки 2 и 3: решённый остаётся видимым, но неактивным
     expect(wrapper.findAll('.select .lock')).toHaveLength(2)
     expect(wrapper.findAll('.select .lock--disabled')).toHaveLength(1)
@@ -846,10 +847,128 @@ describe('экран выбора загадок', () => {
     // Следующий этап — /select/2 с тремя реализованными загадками
     expect(router.currentRoute.value.name).toBe('select')
     expect(router.currentRoute.value.params.id).toBe('2')
-    expect(wrapper.text()).not.toContain('Все загадки разгаданы!')
     expect(wrapper.findAll('.select .lock')).toHaveLength(3)
     // Все три загадки реализованы — ни одной неактивной
     expect(wrapper.findAll('.select .lock--disabled')).toHaveLength(0)
+  })
+})
+
+describe('финальный экран', () => {
+  function wordConfig() {
+    const config = puzzles.find((p) => p.id === '4')
+    if (config?.kind !== 'word') throw new Error('Загадка 4 должна быть со словом')
+    return config
+  }
+
+  function assemblyConfig() {
+    const config = puzzles.find((p) => p.id === '5')
+    if (config?.kind !== 'assembly') throw new Error('Загадка 5 должна быть сборкой')
+    return config
+  }
+
+  /** Посимвольно «печатает» слово, как игрок на клавиатуре */
+  async function typeWord(word: string) {
+    for (const letter of word) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: letter }))
+    }
+    await flushPromises()
+  }
+
+  /** Собирает верный рисунок кликами по символам */
+  async function collectPieces(wrapper: VueWrapper) {
+    const correct = assemblyConfig()
+      .pieces.filter((piece) => piece.correct)
+      .map((piece) => piece.symbol)
+    const buttons = wrapper.findAll('.assembly-puzzle__symbol')
+    for (const symbol of correct) {
+      const button = buttons.find((item) => item.text() === symbol)
+      await button?.trigger('click')
+    }
+  }
+
+  it('показывает тексты из конфига финала', async () => {
+    const { wrapper } = await mountApp('/finish')
+
+    expect(wrapper.find('.finish__title').text()).toBe(finishScreen.title)
+    expect(wrapper.find('.finish__text').text()).toBe(finishScreen.text)
+    expect(wrapper.text()).toContain(finishScreen.buttonLabel)
+  })
+
+  it('открывает финал, когда закрыт последний этап', async () => {
+    vi.useFakeTimers()
+    const { router, wrapper } = await mountApp('/puzzle/4')
+
+    // Загадка 4 — слово с клавиатуры
+    await typeWord(wordConfig().solution)
+    await finishVictory()
+    expect(router.currentRoute.value.name).toBe('select')
+
+    // Загадка 5 — сборка рисунка
+    await router.push('/puzzle/5')
+    await flushPromises()
+    await collectPieces(wrapper)
+    await finishVictory()
+    expect(router.currentRoute.value.name).toBe('select')
+
+    // Загадка 6 — пробирки: закрывает последний этап
+    await router.push('/puzzle/6')
+    await flushPromises()
+    await wrapper.find('.dot--purple').trigger('click')
+    await pourTubes(wrapper, tubesPuzzleConfig().solution)
+    await finishVictory()
+
+    expect(router.currentRoute.value.name).toBe('finish')
+    expect(wrapper.find('.finish__title').text()).toBe(finishScreen.title)
+  })
+
+  it('не ведёт на финал, пока в последнем этапе есть нерешённые загадки', async () => {
+    vi.useFakeTimers()
+    const { router, wrapper } = await mountApp('/puzzle/4')
+
+    await typeWord(wordConfig().solution)
+    await finishVictory()
+
+    expect(router.currentRoute.value.name).toBe('select')
+    expect(router.currentRoute.value.params.id).toBe('2')
+  })
+
+  it('ведёт на финал с экрана выбора, если последний этап уже закрыт', async () => {
+    vi.useFakeTimers()
+    const { router, wrapper } = await mountApp('/puzzle/4')
+
+    await typeWord(wordConfig().solution)
+    await finishVictory()
+
+    await router.push('/puzzle/5')
+    await flushPromises()
+    await collectPieces(wrapper)
+    await finishVictory()
+
+    await router.push('/puzzle/6')
+    await flushPromises()
+    await wrapper.find('.dot--purple').trigger('click')
+    await pourTubes(wrapper, tubesPuzzleConfig().solution)
+    await finishVictory()
+
+    expect(router.currentRoute.value.name).toBe('finish')
+
+    // Прямой заход на экран выбора после прохождения — снова на финал
+    await router.push('/select/2')
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('finish')
+  })
+
+  it('не отдаёт закрытый первый этап за пройденную игру', async () => {
+    vi.useFakeTimers()
+    const { router, wrapper } = await mountApp('/puzzle/1')
+
+    // Единственная загадка первого этапа решена — это следующий этап, а не финал
+    await setCombination(wrapper, firstSolution())
+    await finishVictory()
+
+    expect(router.currentRoute.value.name).toBe('select')
+    expect(router.currentRoute.value.params.id).toBe('1')
   })
 })
 

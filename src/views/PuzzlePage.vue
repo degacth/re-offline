@@ -38,7 +38,8 @@ const backgroundStyle = computed(() => {
 })
 
 /**
- * Победа: помечаем загадку решённой и уходим на экран выбора.
+ * Победа: помечаем загадку решённой и уходим с её страницы.
+ * Закрыт последний этап — открываем финальный экран.
  * Пока в этапе есть нерешённые загадки — возвращаемся на его экран,
  * где решённый замок гаснет. Решён этап целиком — открываем следующий.
  */
@@ -46,6 +47,11 @@ function goToSelect() {
   const current = puzzle.value
   if (!current) return
   progress.markSolved(current.id)
+
+  if (progress.gameFinished) {
+    router.push({ name: 'finish' })
+    return
+  }
 
   const stage = stageOf(current.id)
   const stageCleared = stagePuzzleIds(stage).every((id) => progress.isSolved(id))

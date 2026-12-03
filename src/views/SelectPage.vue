@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { puzzles } from '@/data/puzzles'
 import { stagePuzzleIds, selectHints, selectBackgrounds } from '@/data/stages'
@@ -32,8 +32,15 @@ const stageLocks = computed(() =>
   }),
 )
 
-// Финал — когда разгаданы все загадки всех этапов
-const isFinal = computed(() => progress.allSolved)
+// Игра уже пройдена — на экране выбора делать нечего, ведём на финал.
+// Отдельно обрабатывает прямой заход по адресу /select/:n.
+watch(
+  () => progress.gameFinished,
+  (finished) => {
+    if (finished) router.replace({ name: 'finish' })
+  },
+  { immediate: true },
+)
 
 // Подсказки сверху и снизу от замков — задаются для каждого экрана отдельно
 const hints = computed(() => selectHints[stageNumber.value] ?? {})
@@ -54,21 +61,7 @@ function openPuzzle(puzzleId: string) {
 
 <template>
   <div class="select" :style="backgroundStyle">
-    <a-result
-      v-if="isFinal"
-      class="select__final"
-      status="success"
-      title="Все загадки разгаданы!"
-      sub-title="Вы прошли игру."
-    >
-      <template #extra>
-        <router-link to="/">
-          <a-button type="primary">Вернуться к замку</a-button>
-        </router-link>
-      </template>
-    </a-result>
-
-    <div v-else class="select__content">
+    <div class="select__content">
       <p v-if="hints.top" class="select__hint select__hint--top">{{ hints.top }}</p>
 
       <div class="select__locks">
@@ -97,9 +90,6 @@ function openPuzzle(puzzleId: string) {
   background-size: cover
   background-repeat: no-repeat
 
-  &__final
-    max-width: 480px
-
   &__content
     display: flex
     flex-direction: column
@@ -112,6 +102,7 @@ function openPuzzle(puzzleId: string) {
     justify-content: center
     gap: 24px
 
+  // Подсказки над и под замками — стиль общий, задан миксином
   &__hint
     +hint-block
 </style>
