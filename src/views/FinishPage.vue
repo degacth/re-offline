@@ -12,10 +12,8 @@ const backgroundStyle = computed(() => ({
   <div class="finish" :style="backgroundStyle">
     <h1 class="finish__title">{{ finishScreen.title }}</h1>
     <p class="finish__text">{{ finishScreen.text }}</p>
-    <router-link to="/">
-      <a-button type="primary" size="large">
-        {{ finishScreen.buttonLabel }}
-      </a-button>
+    <router-link to="/" class="finish__button">
+      {{ finishScreen.buttonLabel }}
     </router-link>
   </div>
 </template>
@@ -48,4 +46,34 @@ const backgroundStyle = computed(() => ({
   // Поздравление — тот же текстовый блок, что и подсказки
   &__text
     +hint-block
+
+  // router-link рендерит <a>, поэтому сбрасываем браузерный стиль ссылки.
+  // Кнопка в палитре игры: красный с красным свечением, как замок и заголовок
+  &__button
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    padding: 14px 40px
+    border: 2px solid $red-500
+    border-radius: 8px
+    background: rgba($red-900, 0.65)
+    color: #ffffff
+    font-family: 'Greengoth', Georgia, 'Times New Roman', serif
+    font-size: clamp(20px, 1.7vw, 30px)
+    line-height: 1
+    letter-spacing: 0.08em
+    text-align: center
+    text-decoration: none
+    cursor: pointer
+    box-shadow: 0 0 24px rgba(211, 0, 0, 0.35)
+    transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease
+
+    &:hover
+      background: $red-700
+      transform: translateY(-2px)
+      box-shadow: 0 0 36px rgba(211, 0, 0, 0.6)
+
+    &:focus-visible
+      outline: 2px solid $purple-500
+      outline-offset: 4px
 </style>
