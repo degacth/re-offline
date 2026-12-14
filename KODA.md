@@ -90,7 +90,7 @@ src/
 │   ├── _mixins.sass      # Общие миксины (например, hint-block для подсказок)
 │   └── main.sass         # Глобальные стили (тёмный фон, базовые правила)
 ├── router/
-│   └── index.ts          # '/', '/puzzle/:id' — загадка, '/select/:id' — выбор, '/finish' — финал
+│   └── index.ts          # '/', '/puzzle/:id' — загадка, '/select/:id' — выбор, '/finish' — финал, '/rules' — скрытые правила
 ├── stores/
 │   ├── progress.ts       # Разгаданные загадки: доступность следующих и финал
 │   └── counter.ts        # Демонстрационное хранилище из шаблона, не используется
@@ -98,7 +98,8 @@ src/
 │   ├── HomePage.vue      # Главная: заголовок RESIDENT EVIL и замок входа в игру
 │   ├── PuzzlePage.vue    # Обёртка загадки: фон и выбор компонента по `kind`
 │   ├── SelectPage.vue    # Замки открывшихся загадок
-│   └── FinishPage.vue    # Финальный экран: поздравление из `data/finish.ts`
+│   ├── FinishPage.vue    # Финальный экран: поздравление из `data/finish.ts`
+│   └── RulesPage.vue     # Скрытая страница правил (открывается хоткеем)
 ├── components/
 │   ├── LockButton.vue    # Замок с пульсацией — используется на главной и при выборе
 │   ├── SuitCard.vue      # Карта с мастью, переворот при клике
@@ -111,11 +112,13 @@ src/
 │       └── TubesPuzzle.vue   # Загадка «перелей жидкости в верном порядке»
 ├── composables/
 │   ├── useVictoryTransition.ts  # Победная анимация (tada → zoomOut) и переход
-│   └── useSound.ts              # Воспроизведение звуков из public/sounds
+│   ├── useSound.ts              # Воспроизведение звуков из public/sounds
+│   └── useRulesShortcut.ts      # Скрытый переход на /rules: Shift+Ctrl с обеих сторон
 ├── data/
 │   ├── puzzles.ts        # Конфигурация загадок: discriminated union по `kind`
 │   ├── stages.ts         # Этапы игры, подсказки экранов выбора, все id загадок
-│   └── finish.ts         # Тексты и фон финального экрана
+│   ├── finish.ts         # Тексты и фон финального экрана
+│   └── rules.ts          # Тексты и фон скрытой страницы правил
 ├── utils/
 │   └── hint.ts           # formatHint: нормализация переносов строк (\r → \n)
 └── __tests__/

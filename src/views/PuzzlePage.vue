@@ -120,31 +120,7 @@ function closePuzzle() {
 
   // Крестик закрытия в левом верхнем углу, поверх фона загадки
   &__close
-    position: absolute
-    top: 24px
-    left: 24px
-    display: flex
-    align-items: center
-    justify-content: center
-    width: 48px
-    height: 48px
-    padding: 0
-    border: 1px solid rgba(255, 255, 255, 0.2)
-    border-radius: 50%
-    background: rgba(0, 0, 0, 0.5)
-    color: $text-primary
-    font-size: 24px
-    cursor: pointer
-    transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease
-
-    &:hover
-      transform: scale(1.08)
-      background: $red-700
-      color: #fff
-
-    &:focus-visible
-      outline: 2px solid $purple-500
-      outline-offset: 4px
+    +close-button
 
   &__screen
     max-width: 480px

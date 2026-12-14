@@ -10,9 +10,11 @@ import HomePage from '../views/HomePage.vue'
 import PuzzlePage from '../views/PuzzlePage.vue'
 import SelectPage from '../views/SelectPage.vue'
 import FinishPage from '../views/FinishPage.vue'
+import RulesPage from '../views/RulesPage.vue'
 import SuitsPuzzle from '../components/puzzles/SuitsPuzzle.vue'
 import { SUITS, puzzles } from '../data/puzzles'
 import { finishScreen } from '../data/finish'
+import { rulesScreen } from '../data/rules'
 import type { Liquid, Suit } from '../data/puzzles'
 
 /** Длительности победной анимации из useVictoryTransition */
@@ -43,6 +45,7 @@ function createTestRouter() {
       { path: '/puzzle/:id', name: 'puzzle', props: true, component: PuzzlePage },
       { path: '/select/:id', name: 'select', props: true, component: SelectPage },
       { path: '/finish', name: 'finish', component: FinishPage },
+      { path: '/rules', name: 'rules', component: RulesPage },
     ],
   })
 }
@@ -890,7 +893,8 @@ describe('финальный экран', () => {
     const { wrapper } = await mountApp('/finish')
 
     expect(wrapper.find('.finish__title').text()).toBe(finishScreen.title)
-    expect(wrapper.find('.finish__text').text()).toBe(finishScreen.text)
+    // text() в VTU обрезает пробелы по краям, а текст финала заканчивается \n
+    expect(wrapper.find('.finish__text').text()).toBe(finishScreen.text.trim())
     expect(wrapper.text()).toContain(finishScreen.buttonLabel)
   })
 
@@ -977,5 +981,90 @@ describe('неизвестная загадка', () => {
     const { wrapper } = await mountApp('/puzzle/99')
 
     expect(wrapper.text()).toContain('Загадка не найдена')
+  })
+})
+
+describe('скрытая страница правил', () => {
+  /** Зажимает клавиши по одной, как игрок держит их одновременно */
+  function press(...codes: string[]) {
+    for (const code of codes) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { code }))
+    }
+  }
+
+  const SECRET_KEYS = ['ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight']
+
+  it('открывается по Shift + Ctrl с обеих сторон клавиатуры', async () => {
+    const { router } = await mountApp('/')
+
+    press(...SECRET_KEYS)
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('rules')
+  })
+
+  it('не открывается, если зажата только одна сторона', async () => {
+    const { router } = await mountApp('/')
+
+    press('ShiftLeft', 'ControlLeft')
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('home')
+  })
+
+  it('не открывается после отпускания клавиши', async () => {
+    const { router } = await mountApp('/')
+
+    press('ShiftLeft', 'ShiftRight', 'ControlLeft')
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'ControlLeft' }))
+    press('ControlRight')
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('home')
+  })
+
+  it('показывает тексты из конфига правил', async () => {
+    const { wrapper } = await mountApp('/rules')
+
+    expect(wrapper.find('.rules__title').text()).toBe(rulesScreen.title)
+    expect(wrapper.findAll('.rules__section')).toHaveLength(rulesScreen.sections.length)
+    for (const section of rulesScreen.sections) {
+      expect(wrapper.text()).toContain(section.heading)
+    }
+  })
+
+  it('крестик возвращает на предыдущий экран', async () => {
+    const { router, wrapper } = await mountApp('/')
+    await router.push('/rules')
+    await flushPromises()
+
+    await wrapper.find('.rules__close').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('home')
+  })
+
+  it('рендерит картинку и ссылку на файл, если они заданы', async () => {
+    // Добавляем раздел с картинкой и ссылкой прямо в конфиг на время теста
+    rulesScreen.sections.push({
+      image: { src: '/rules/scheme.png', alt: 'Схема' },
+      link: { href: '/rules/answer.pdf', label: 'Скачать файл' },
+    })
+
+    try {
+      const { wrapper } = await mountApp('/rules')
+
+      const image = wrapper.find('.rules__image')
+      expect(image.attributes('src')).toBe('/rules/scheme.png')
+      expect(image.attributes('alt')).toBe('Схема')
+      expect(wrapper.find('.rules__caption').text()).toBe('Схема')
+
+      const link = wrapper.find('.rules__link')
+      expect(link.attributes('href')).toBe('/rules/answer.pdf')
+      expect(link.attributes('target')).toBe('_blank')
+      expect(link.text()).toBe('Скачать файл')
+    } finally {
+      rulesScreen.sections.pop()
+    }
   })
 })

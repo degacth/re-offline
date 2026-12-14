@@ -26,6 +26,12 @@ const router = createRouter({
       name: 'finish',
       component: () => import('@/views/FinishPage.vue'),
     },
+    {
+      // Скрытая страница правил: открывается хоткеем Shift+Ctrl с обеих сторон
+      path: '/rules',
+      name: 'rules',
+      component: () => import('@/views/RulesPage.vue'),
+    },
   ],
 })
 
